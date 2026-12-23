@@ -1610,10 +1610,24 @@
         e.currentTarget.textContent = muted ? '🔇' : '🔊';
       });
 
+      const invitedRoomCode = new URLSearchParams(location.search).get('room');
+      const validInvitedRoom = invitedRoomCode && /^[A-F0-9]{10}$/i.test(invitedRoomCode)
+        ? invitedRoomCode.toUpperCase()
+        : '';
+
       document.getElementById('btn-lobby').addEventListener('click', () => {
-        document.getElementById('input-room').value = '';
+        document.getElementById('input-room').value = validInvitedRoom;
         document.getElementById('modal-lobby').classList.remove('hidden');
       });
+
+      if (validInvitedRoom) {
+        mode = '4p-teams';
+        profile.mode = mode;
+        profile.roomCode = validInvitedRoom;
+        saveProfile();
+        document.getElementById('input-room').value = validInvitedRoom;
+        document.getElementById('modal-lobby').classList.remove('hidden');
+      }
 
       document.getElementById('btn-hub').addEventListener('click', () => {
         renderHub();
@@ -1733,17 +1747,31 @@
         }
       });
 document.getElementById('btn-invite-tg').addEventListener('click', () => {
-        const link = `https://t.me/share/url?url=${encodeURIComponent(location.href)}&text=${encodeURIComponent(`Join SUN CARROM Room #${profile.roomCode}!`)}`;
-        try {
-          const ta = document.createElement('textarea');
-          ta.value = link;
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          document.body.removeChild(ta);
-          showToast('Invite link copied!');
-        } catch (_) {
-          showToast('Share link ready');
+        const roomCode = String(carromRoom?.code || profile.roomCode || '').toUpperCase();
+
+        if (!/^[A-F0-9]{10}$/.test(roomCode)) {
+          showToast('Create or join a room first.');
+          return;
+        }
+
+        const inviteUrl = new URL(location.href);
+        inviteUrl.searchParams.set('room', roomCode);
+
+        const link = inviteUrl.toString();
+        const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent('Join my SUN CARROM 2v2 room!')}`;
+
+        const ta = document.createElement('textarea');
+        ta.value = link;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+
+        showToast('Room invite link copied!');
+        if (tgApp && tgApp.openTelegramLink) {
+          tgApp.openTelegramLink(shareUrl);
+        } else {
+          window.open(shareUrl, '_blank');
         }
       });
 
