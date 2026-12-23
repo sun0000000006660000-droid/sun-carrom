@@ -239,7 +239,7 @@
         </div>
 
         <div class="flex items-center gap-2">
-          <input id="input-room" type="text" maxlength="8" value="7419" class="flex-1 px-3 py-2 rounded-xl bg-slate-900/90 border border-white/15 text-sm font-mono text-amber-200 outline-none" placeholder="Room Code" />
+          <input id="input-room" type="text" maxlength="10" value="" class="flex-1 px-3 py-2 rounded-xl bg-slate-900/90 border border-white/15 text-sm font-mono text-amber-200 outline-none" placeholder="Room Code" />
           <button id="btn-create-room" class="px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs">Join / Create</button>
         </div>
       </div>
@@ -308,7 +308,7 @@
       const STORAGE_KEY = 'sun_carrom_state_v1';
       const defaultProfile = {
         xp: 1240,
-        roomCode: '7419',
+        roomCode: '',
         mode: '4p-teams',
         history: [
           { result: 'Win', detail: '4P Teams • 24-14 • Queen', time: 'Today' },
@@ -1570,7 +1570,7 @@
       });
 
       document.getElementById('btn-lobby').addEventListener('click', () => {
-        document.getElementById('input-room').value = profile.roomCode;
+        document.getElementById('input-room').value = '';
         document.getElementById('modal-lobby').classList.remove('hidden');
       });
 
@@ -1597,16 +1597,76 @@
         });
       });
 
-      document.getElementById('btn-create-room').addEventListener('click', () => {
-        const code = (document.getElementById('input-room').value || '7419').trim().toUpperCase();
-        profile.roomCode = code;
-        saveProfile();
-        renderHUD();
-        document.getElementById('modal-lobby').classList.add('hidden');
-        showToast(`Joined Room #${code}`);
-      });
 
-      document.getElementById('btn-invite-tg').addEventListener('click', () => {
+      const CARROM_API = 'https://sun-anonymous-chat.sun0000000006660000.workers.dev/carrom';
+
+      async function carromApi(action, extra = {}) {
+        if (!tgApp || !tgApp.initData) {
+          throw new Error('Open SUN CARROM inside Telegram first.');
+        }
+
+        const response = await fetch(`${CARROM_API}/${action}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            initData: tgApp.initData,
+            ...extra
+          })
+        });
+
+        const result = await response.json();
+        if (!response.ok || !result.ok) {
+          throw new Error(result.error || 'Carrom server error');
+        }
+        return result;
+      }
+
+      let carromRoom = null;
+
+      document.getElementById('btn-create-room').addEventListener('click', async () => {
+        if (mode !== '4p-teams') {
+          showToast('Online rooms currently support 4P Teams (2v2).');
+          return;
+        }
+
+        const button = document.getElementById('btn-create-room');
+        const code = document.getElementById('input-room').value.trim().toUpperCase();
+
+        if (code && !/^[A-F0-9]{10}$/.test(code)) {
+          showToast('Enter a valid 10-character room code.');
+          return;
+        }
+
+        button.disabled = true;
+        button.textContent = 'Connecting...';
+
+        try {
+          const action = code ? 'join' : 'create';
+          const result = await carromApi(action, {
+            ...(code ? { roomCode: code } : {}),
+            mode: '2v2'
+          });
+
+          carromRoom = result.room;
+          profile.roomCode = result.room.code;
+          document.getElementById('input-room').value = result.room.code;
+          saveProfile();
+          renderHUD();
+          document.getElementById('modal-lobby').classList.add('hidden');
+
+          showToast(
+            action === 'create'
+              ? `Room created: ${result.room.code}`
+              : `Joined room: ${result.room.code}`
+          );
+        } catch (error) {
+          showToast(error.message || 'Could not connect to room.');
+        } finally {
+          button.disabled = false;
+          button.textContent = 'Join / Create';
+        }
+      });
+document.getElementById('btn-invite-tg').addEventListener('click', () => {
         const link = `https://t.me/share/url?url=${encodeURIComponent(location.href)}&text=${encodeURIComponent(`Join SUN CARROM Room #${profile.roomCode}!`)}`;
         try {
           const ta = document.createElement('textarea');
