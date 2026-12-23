@@ -733,6 +733,28 @@
       const canvas = document.getElementById('carrom-canvas');
       const wrap = document.getElementById('canvas-wrap');
 
+      const renderDiagnostic = document.createElement('div');
+      renderDiagnostic.style.cssText = 'position:fixed;top:12px;left:12px;right:12px;z-index:99999;background:#241515;color:#fff;padding:12px;border:1px solid #ff7777;border-radius:10px;font:13px monospace;display:none;white-space:pre-wrap;';
+      document.body.appendChild(renderDiagnostic);
+
+      function showRenderError(message) {
+        renderDiagnostic.textContent = 'CARROM GRAPHICS ERROR\\n' + message;
+        renderDiagnostic.style.display = 'block';
+      }
+
+      window.addEventListener('error', event => {
+        showRenderError(event.message || 'JavaScript or graphics initialization failed');
+      });
+
+      canvas.addEventListener('webglcontextlost', event => {
+        event.preventDefault();
+        showRenderError('WebGL context lost. Try reopening the game.');
+      });
+
+      canvas.addEventListener('webglcontextrestored', () => {
+        showRenderError('Graphics context restored. Please reload the game.');
+      });
+
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.shadowMap.enabled = true;
