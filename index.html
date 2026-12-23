@@ -1,88 +1,1676 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>SUN Carrom — Four Player Room</title>
-<style>
-:root{--navy:#102b46;--blue:#1b4c72;--gold:#f4c66a;--red:#bd5156;--green:#43ce83;--ink:#f7f5ef}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 35%,#27618a,#0b1c30 75%);color:var(--ink);font:14px system-ui,-apple-system,Segoe UI,sans-serif}
-button,input,select{font:inherit}button{border:1px solid #6b91ae;background:linear-gradient(#37678c,#183c5c);color:white;border-radius:12px;padding:9px 12px;font-weight:800;box-shadow:inset 0 1px #ffffff30,0 3px 8px #0005}
-button:active{transform:translateY(1px)}button.gold{background:linear-gradient(#ffdc83,#b87924);color:#38220a;border-color:#ffe29a}
-#app{max-width:650px;min-height:100dvh;margin:auto;display:flex;flex-direction:column;background:linear-gradient(180deg,#173b5b99,#0c2037aa)}
-header{height:58px;display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-bottom:1px solid #8cb4d055;background:#0a1b2dbb}
-.brand{font-weight:1000;letter-spacing:1.4px;color:#ffda85;font-size:17px}.sub{font-size:10px;color:#b8cad8}
-.iconbtn{width:42px;height:40px;font-size:19px;padding:5px}
-.matchhead{text-align:center;padding:8px 10px 4px;font-weight:1000;font-size:20px;letter-spacing:.5px}.prize{font-size:13px;color:#ffd46f;font-weight:900}
-.teams{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:4px 12px}
-.team{border:1px solid #72a4c7;border-radius:13px;padding:7px 8px;background:linear-gradient(120deg,#235b7a,#142d48);box-shadow:inset 0 1px #ffffff35;min-width:0}
-.team.red{background:linear-gradient(120deg,#7e353e,#382235);border-color:#d5797e}
-.teamtitle{font-size:10px;color:#f4cf7d;font-weight:900;text-transform:uppercase;letter-spacing:1px}
-.playerline{display:flex;align-items:center;gap:7px}.avatar{width:43px;height:43px;border-radius:12px;background:linear-gradient(135deg,#e5b87b,#68462e);border:2px solid #e9c578;display:grid;place-items:center;font-size:23px;flex:none;box-shadow:0 0 10px #f4c66a66}.red .avatar{border-color:#f08b8e}
-.pname{font-weight:900;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pieces{font-size:11px;color:#d4e1e9;margin-top:2px}
-.turnrow{display:flex;justify-content:center;align-items:center;gap:9px;padding:5px}.timer{border:4px solid #e9c56e;border-radius:50%;width:48px;height:48px;display:grid;place-items:center;font-size:17px;font-weight:1000;background:#173c5d;box-shadow:0 0 0 3px #74a7c7}
-.turntag{background:#28764e;border:1px solid #74e4a4;border-radius:20px;padding:5px 12px;font-weight:900;font-size:12px}
-.status{text-align:center;color:#e0e7ed;font-size:11px;padding:0 8px 5px}
-.boardwrap{padding:4px 5px 0;position:relative}
-.boardframe{position:relative;aspect-ratio:1/1.01;border-radius:24px;padding:10px;background:linear-gradient(145deg,#ffe2a0 0%,#9b5727 13%,#e0a65b 28%,#75401e 52%,#e8b96c 78%,#6e391b 100%);box-shadow:0 12px 25px #000a,inset 0 0 0 3px #ffe7ad,inset 0 0 0 8px #70401e,inset 0 0 18px #3d1d0c}
-.board{height:100%;width:100%;border-radius:15px;position:relative;overflow:hidden;background:repeating-linear-gradient(4deg,#00000005 0 1px,#ffffff08 1px 3px),radial-gradient(ellipse at 48% 42%,#f1d4a4 0%,#dfb77f 48%,#c18a52 82%,#9b653b 100%);box-shadow:inset 0 0 30px #60351599,inset 0 0 0 4px #80502d,inset 0 0 0 7px #f0d2a0}
-.board:before{content:"";position:absolute;inset:10%;border:3px solid #75452899;box-shadow:inset 0 0 0 2px #f5d5a2;border-radius:3px}
-.board:after{content:"";position:absolute;inset:26%;border:2px solid #7b4a2b99;border-radius:50%;background:radial-gradient(circle,#c57c43 0 9%,transparent 10% 100%)}
-.pocket{position:absolute;width:9%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#17283a,#050d16 65%);border:4px solid #d5a05a;box-shadow:0 0 8px #543015;z-index:2}
-.p1{top:1%;left:1%}.p2{top:1%;right:1%}.p3{bottom:1%;left:1%}.p4{bottom:1%;right:1%}
-.coin{position:absolute;width:7.2%;aspect-ratio:1;border-radius:50%;z-index:3;transform:translate(-50%,-50%);border:2px solid #d9c6a3;background:radial-gradient(ellipse at 32% 22%,#ffffff 0%,#fff8e8 12%,#e8d9bc 32%,#b6a58a 67%,#75654f 88%,#403326 100%);box-shadow:0 5px 5px #3d2416aa,0 1px 1px #fff8,inset 0 2px 3px #fff,inset 0 -4px 5px #51402f;}
-.coin.black{background:radial-gradient(ellipse at 30% 20%,#e4e7e9 0%,#9da4aa 10%,#555e66 34%,#252c33 68%,#080d12 100%);border:2px solid #8d969d;box-shadow:0 5px 6px #17191dcc,inset 0 2px 3px #fff9,inset 0 -4px 5px #05080c}.coin.redcoin{background:radial-gradient(ellipse at 30% 20%,#ffe0d4 0%,#ff9b8a 13%,#df4b48 42%,#a91f2b 76%,#57101a 100%);border:2px solid #ffc0a8;box-shadow:0 5px 6px #4a1118cc,inset 0 2px 3px #fff,inset 0 -4px 5px #650b13}
-.striker{width:10.5%;border:3px solid #ffe2a0;background:radial-gradient(ellipse at 28% 18%,#fff9d8 0%,#ffe18b 13%,#d99a38 35%,#a76a22 49%,#2f6686 54%,#163c5e 77%,#081c31 100%);box-shadow:0 7px 9px #08111dcc,0 0 14px #ffe28a99,inset 0 3px 4px #fff,inset 0 -5px 6px #071827}
-.coin:before{content:"";position:absolute;inset:10%;border-radius:50%;border:1px solid #ffffff70;box-shadow:inset 0 1px 2px #ffffff88,inset 0 -2px 3px #0005;pointer-events:none}.coin:after{content:"";position:absolute;width:28%;height:13%;left:17%;top:13%;border-radius:50%;background:#ffffff9c;filter:blur(1px);transform:rotate(-35deg);pointer-events:none}.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 18px 5px}.control label{display:flex;justify-content:space-between;color:#d9e5ec;font-size:11px;font-weight:900;margin-bottom:5px}
-input[type=range]{width:100%;accent-color:#ffd36c}
-.tip{text-align:center;color:#ffdf91;font-weight:1000;letter-spacing:.5px;padding:8px 4px 10px}
-.actionbar{display:flex;gap:7px;padding:6px 12px 12px;align-items:center}.actionbar button{flex:1;font-size:11px;padding:9px 4px}.quick{display:flex;gap:6px;align-items:center;justify-content:center;border-top:1px solid #8cb4d044;padding:9px}
-#invite,#chatbox{position:fixed;inset:0;background:#06111de8;display:none;place-items:center;padding:16px;z-index:10}
-.dialog{width:min(440px,100%);background:#142b41;border:1px solid #6f9cbb;border-radius:18px;padding:18px;box-shadow:0 15px 50px #000a}
-.dialog h2{margin:0 0 6px;color:#ffdb8c}.muted{color:#b8c9d6;font-size:12px;line-height:1.5}
-.link{background:#091a2a;border:1px solid #496b86;padding:10px;border-radius:9px;overflow-wrap:anywhere;font-size:12px;margin:12px 0}
-.row{display:flex;gap:8px;margin-top:10px}.row button{flex:1}.close{float:right}
-#messages{height:210px;overflow:auto;background:#091a2a;border-radius:10px;padding:9px;margin:10px 0;font-size:13px}
-#chatinput{width:100%;padding:11px;border-radius:9px;border:1px solid #587b98;background:#081827;color:white}
-@media(min-width:600px){.boardwrap{padding-left:12px;padding-right:12px}.teams{padding-left:25px;padding-right:25px}.avatar{width:50px;height:50px}}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SUN CARROM – Primordial Sun 3D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    :root {
+      --bg-deep: #07111e;
+      --panel-bg: rgba(11, 24, 42, 0.86);
+      --panel-border: rgba(235, 194, 118, 0.25);
+      --gold: #eab308;
+      --gold-bright: #fde68a;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% 25%, #122947 0%, #07111e 72%, #040911 100%);
+      color: #f8fafc;
+    }
+
+    #game-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .glass-panel {
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    #canvas-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      touch-action: none;
+    }
+
+    #carrom-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .wave-bar {
+      width: 3px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #fde047, #22c55e);
+      transition: height 90ms ease;
+    }
+
+    .active-speaker {
+      box-shadow: 0 0 0 2px #facc15, 0 0 18px rgba(250, 204, 21, 0.45);
+    }
+
+    .power-track {
+      background: linear-gradient(180deg, #ef4444 0%, #f59e0b 50%, #22c55e 100%);
+    }
+
+    .thin-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(234, 179, 8, 0.35);
+      border-radius: 999px;
+    }
+  </style>
 </head>
-<body><main id="app">
-<header><button class="iconbtn" onclick="alert('Settings are coming in the online build')">⚙</button><div style="text-align:center"><div class="brand">☀ SUN CARROM</div><div class="sub">THE LAST SUN · MULTIPLAYER</div></div><div style="display:flex;gap:6px"><button class="iconbtn" onclick="openChat()">💬</button><button class="iconbtn" id="mic" onclick="toggleMic()">🎙</button></div></header>
-<div class="matchhead">4-PLAYER MATCH<div class="prize">ROOM <span id="roomcode">SUN-4821</span> · FRIENDS MATCH</div></div>
-<section class="teams">
-<div class="team" id="team1"><div class="teamtitle">TEAM 1 · YOU</div><div class="playerline"><div class="avatar">😎</div><div style="min-width:0"><div class="pname" id="p0">PLAYER 1</div><div class="pieces" id="s0">⚪ ⚪ ⚪ ⚫</div></div></div></div>
-<div class="team red" id="team2"><div class="teamtitle">TEAM 2</div><div class="playerline"><div class="avatar">👩</div><div style="min-width:0"><div class="pname" id="p1">PLAYER 2</div><div class="pieces" id="s1">⚫ ⚫ ⚪ ⚪</div></div></div></div>
-<div class="team"><div class="teamtitle">TEAM 1</div><div class="playerline"><div class="avatar">🧑</div><div style="min-width:0"><div class="pname" id="p2">PLAYER 3</div><div class="pieces">Waiting / invited</div></div></div></div>
-<div class="team red"><div class="teamtitle">TEAM 2</div><div class="playerline"><div class="avatar">🧔</div><div style="min-width:0"><div class="pname" id="p3">PLAYER 4</div><div class="pieces">Waiting / invited</div></div></div></div>
-</section>
-<div class="turnrow"><div class="turntag" id="turn">YOUR TURN</div><div class="timer" id="timer">12s</div><div class="turntag" style="background:#234765;border-color:#78a7c5" id="mode">2 VS 2</div></div>
-<div class="status" id="status">White: 0/9 &nbsp; | &nbsp; Black: 0/9 &nbsp; | &nbsp; Queen: Red (cover needed)</div>
-<section class="boardwrap"><div class="boardframe"><div class="board" id="board">
-<div class="pocket p1"></div><div class="pocket p2"></div><div class="pocket p3"></div><div class="pocket p4"></div>
-</div></div></section>
-<section class="controls"><div class="control"><label>POWER <span id="powervalue">65%</span></label><input id="power" type="range" min="10" max="100" value="65"></div><div class="control"><label>STRIKER POSITION <span id="posvalue">50%</span></label><input id="position" type="range" min="15" max="85" value="50"></div></section>
-<div class="tip" id="tip">DRAG TO AIM · RELEASE TO SHOOT</div>
-<div class="actionbar"><button onclick="openInvite()">🔗 INVITE 3 FRIENDS</button><button onclick="openChat()">💬 QUICK CHAT</button><button onclick="toggleMic()">🎙 VOICE</button><button class="gold" onclick="newShot()">STRIKE ➤</button></div>
-<div class="quick"><span>😂</span><span>👍</span><span>👏</span><span>🔥</span><span style="margin-left:auto;color:#79e49e;font-size:11px">● ROOM READY (DEMO)</span></div>
-</main>
-<div id="invite"><div class="dialog"><button class="close" onclick="closeInvite()">✕</button><h2>Invite your team ☀</h2><p class="muted">Share this room link with three friends. In the connected bot version, each friend will join this same room and take one of the open seats.</p><div class="link" id="inviteurl"></div><div class="muted" id="seats">1 of 4 seats filled · 3 invitations available</div><div class="row"><button class="gold" onclick="copyInvite()">COPY INVITE LINK</button><button onclick="shareInvite()">SHARE</button></div><p class="muted">Demo note: this prototype creates a room invitation URL. Joining from another device becomes live after the Cloudflare room service and bot /start handler are connected.</p></div></div>
-<div id="chatbox"><div class="dialog"><button class="close" onclick="closeChat()">✕</button><h2>Room chat 💬</h2><div id="messages"><div><b>SUN BOT:</b> Welcome to the room! Invite your friends.</div></div><input id="chatinput" placeholder="Type a message…" onkeydown="if(event.key==='Enter')sendMsg()"><div class="row"><button class="gold" onclick="sendMsg()">SEND</button><button onclick="closeChat()">CLOSE</button></div><p class="muted">Messages are local demo messages until the live room WebSocket is connected.</p></div></div>
-<script>
-const params=new URLSearchParams(location.search);let room=params.get('room')||('SUN-'+Math.floor(1000+Math.random()*9000));document.querySelector('#roomcode').textContent=room;
-let mode=params.get('mode')||'team';document.querySelector('#mode').textContent=mode==='ffa'?'FREE FOR ALL':'2 VS 2';
-const bot='https://t.me/SunAnonymousChatBot';let invite=bot+'?start=carrom_'+encodeURIComponent(room+'_'+mode);
-document.querySelector('#inviteurl').textContent=invite;
-function openInvite(){document.querySelector('#invite').style.display='grid'}function closeInvite(){document.querySelector('#invite').style.display='none'}
-function openChat(){document.querySelector('#chatbox').style.display='grid'}function closeChat(){document.querySelector('#chatbox').style.display='none'}
-function copyInvite(){if(navigator.clipboard)navigator.clipboard.writeText(invite).then(()=>alert('Invite link copied')).catch(()=>prompt('Copy invite link',invite));else prompt('Copy invite link',invite)}
-function shareInvite(){if(navigator.share)navigator.share({title:'Join my SUN Carrom room',text:'Play 4-player carrom with me!',url:invite});else copyInvite()}
-function sendMsg(){let i=document.querySelector('#chatinput');if(!i.value.trim())return;let d=document.createElement('div');d.textContent='YOU: '+i.value;document.querySelector('#messages').append(d);i.value='';document.querySelector('#messages').scrollTop=9999}
-let muted=false;function toggleMic(){muted=!muted;document.querySelector('#mic').textContent=muted?'🔇':'🎙';document.querySelector('#tip').textContent=muted?'MIC MUTED · VOICE SERVICE NOT CONNECTED':'VOICE CONTROL · LIVE AUDIO NEEDS WEBRTC SERVER'}
-const board=document.querySelector('#board');const spots=[[50,50,'redcoin'],[50,42,''],[50,58,'black'],[42,50,''],[58,50,'black'],[37,37,'black'],[63,37,''],[37,63,''],[63,63,'black'],[50,30,''],[30,50,'black'],[70,50,''],[50,70,'black'],[25,35,''],[75,65,'black'],[35,75,''],[65,25,'']];
-spots.forEach((s,i)=>{let el=document.createElement('div');el.className='coin '+s[2];el.style.left=s[0]+'%';el.style.top=s[1]+'%';el.dataset.x=s[0];el.dataset.y=s[1];board.append(el)});
-let striker=document.createElement('div');striker.className='coin striker';striker.style.left='50%';striker.style.top='88%';board.append(striker);
-document.querySelector('#position').oninput=e=>{striker.style.left=e.target.value+'%';document.querySelector('#posvalue').textContent=e.target.value+'%'};
-document.querySelector('#power').oninput=e=>document.querySelector('#powervalue').textContent=e.target.value+'%';
-let shots=0;function newShot(){shots++;let p=Number(document.querySelector('#power').value),pos=Number(document.querySelector('#position').value);striker.animate([{transform:'translate(-50%,-50%) scale(1)'},{transform:`translate(calc(-50% + ${(pos-50)*.35}px),calc(-50% - ${p*.65}px)) scale(.88)`},{transform:'translate(-50%,-50%) scale(1)'}],{duration:550,easing:'ease-out'});document.querySelector('#tip').textContent='SHOT '+shots+' · POWER '+p+'% · DEMO ANIMATION';document.querySelector('#timer').textContent='12s';setTimeout(()=>document.querySelector('#tip').textContent='DRAG TO AIM · RELEASE TO SHOOT',1600)}
-// Show invite on demand; the room identifier is stable in the URL for sharing.
-</script></body></html>
+<body>
+  <div id="game-shell">
+    <!-- Top Header & Group Audio Call Bar -->
+    <header class="z-20 px-2.5 pt-2 pb-1.5 flex flex-col gap-1.5 shrink-0">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-300 via-amber-500 to-orange-700 flex items-center justify-center text-slate-950 font-extrabold shadow-md shrink-0">
+            ☀
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs sm:text-sm font-extrabold tracking-wide text-amber-200 truncate">SUN CARROM</span>
+              <span id="room-badge" class="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-200 border border-amber-400/30 font-semibold">#7419</span>
+              <span id="tg-badge" class="hidden sm:inline-flex text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/20 text-sky-200 border border-sky-400/30 font-medium">TG Ready</span>
+            </div>
+            <div id="mode-subtitle" class="text-[10px] text-slate-300 truncate">4P Teams • Primordial Sun 3D</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-lobby" class="glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-amber-200 hover:bg-amber-500/20 transition">
+            Modes
+          </button>
+          <button id="btn-hub" class="glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-sky-200 hover:bg-sky-500/20 transition">
+            Hub & XP
+          </button>
+          <button id="btn-sound" class="glass-panel p-1.5 rounded-xl text-amber-200 hover:bg-amber-500/20 transition" title="Toggle Sound">
+            🔊
+          </button>
+        </div>
+      </div>
+
+      <!-- 4-Player Scoreboard + Group Audio Call Strip -->
+      <div class="glass-panel rounded-2xl p-1.5 sm:p-2 flex flex-col gap-1.5">
+        <div class="grid grid-cols-4 gap-1.5" id="players-grid"></div>
+
+        <div class="flex items-center justify-between gap-2 px-1.5 py-1 rounded-xl bg-slate-950/60 border border-white/10">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="call-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+            <span class="text-[10px] font-semibold text-emerald-300 uppercase tracking-wider shrink-0">Group Voice</span>
+            <div id="waveform" class="flex items-end gap-[2px] h-3.5 overflow-hidden"></div>
+          </div>
+
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="btn-mic" class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">
+              🎤 Mic On
+            </button>
+            <button id="btn-deafen" class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-slate-700/70 text-slate-200 border border-white/10">
+              🎧 Audio
+            </button>
+            <button id="btn-test-mic" class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/30">
+              Test Mic
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Turn & Queen Status Pill -->
+      <div class="flex items-center justify-between gap-2 px-1">
+        <div id="turn-banner" class="glass-panel px-3 py-1 rounded-full text-[11px] font-bold text-amber-200 flex items-center gap-1.5">
+          <span id="turn-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="turn-text">Team 1 • Rohit's Turn</span>
+        </div>
+        <div id="queen-banner" class="glass-panel px-2.5 py-1 rounded-full text-[10px] font-semibold text-rose-200">
+          Queen: Center
+        </div>
+      </div>
+    </header>
+
+    <!-- 3D Board Viewport -->
+    <main id="canvas-wrap">
+      <canvas id="carrom-canvas"></canvas>
+
+      <!-- Floating Camera Controls -->
+      <div class="absolute top-2 right-2 z-10 flex flex-col gap-1.5">
+        <button data-cam="overhead" class="cam-btn glass-panel px-2 py-1 rounded-lg text-[10px] font-semibold text-amber-100">Top</button>
+        <button data-cam="angled" class="cam-btn glass-panel px-2 py-1 rounded-lg text-[10px] font-semibold text-amber-100 bg-amber-500/25">3D</button>
+        <button data-cam="low" class="cam-btn glass-panel px-2 py-1 rounded-lg text-[10px] font-semibold text-amber-100">Low</button>
+        <button id="btn-rotate-board" class="glass-panel px-2 py-1 rounded-lg text-[10px] font-semibold text-amber-200" title="Rotate Board 90°">↻ 90°</button>
+        <button id="btn-fine-aim" class="glass-panel px-2 py-1 rounded-lg text-[10px] font-semibold text-sky-200" title="Fine Aim">🎯</button>
+      </div>
+
+      <!-- Toast / Foul / Event Message -->
+      <div id="toast-msg" class="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-20 opacity-0 transition-opacity duration-300 glass-panel px-4 py-1.5 rounded-full text-xs font-semibold text-amber-200 whitespace-nowrap">
+        Ready to strike
+      </div>
+    </main>
+
+    <!-- Bottom Strike & Position Controls -->
+    <footer class="z-20 px-3 pt-1.5 pb-2.5 flex flex-col gap-1.5 shrink-0">
+      <div class="glass-panel rounded-2xl px-3 py-2 flex flex-col gap-2">
+        <div class="flex items-center gap-3">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-300 w-14 shrink-0">Baseline</span>
+          <input id="slider-pos" type="range" min="-1" max="1" step="0.01" value="0" class="w-full accent-amber-400 cursor-pointer" />
+          <span class="text-[10px] font-bold uppercase tracking-wider text-amber-200 w-12 text-right shrink-0">Power</span>
+          <div class="w-20 h-2.5 rounded-full bg-slate-800 overflow-hidden border border-white/10 shrink-0">
+            <div id="power-fill" class="h-full w-0 power-track transition-[width] duration-75"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button id="btn-aim-left" class="glass-panel px-2.5 py-1 rounded-lg text-xs font-bold text-slate-100 active:scale-95">◀</button>
+            <button id="btn-aim-right" class="glass-panel px-2.5 py-1 rounded-lg text-xs font-bold text-slate-100 active:scale-95">▶</button>
+            <span class="text-[10px] text-slate-300 hidden sm:inline">Drag coin along rail • Pull back to shoot • Right-drag orbits</span>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button id="btn-shoot-assist" class="px-3 py-1 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow active:scale-95">
+              Strike
+            </button>
+            <button id="btn-rematch" class="glass-panel px-2.5 py-1 rounded-xl text-xs font-semibold text-amber-200 hover:bg-amber-500/20">
+              Rematch
+            </button>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Game Modes & Room Lobby Modal -->
+    <div id="modal-lobby" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="glass-panel w-full max-w-md rounded-3xl p-5 flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-extrabold text-amber-200">SUN CARROM Lobby</h2>
+            <p class="text-xs text-slate-300">Select mode, room code, or practice AI</p>
+          </div>
+          <button data-close="modal-lobby" class="w-8 h-8 rounded-full bg-white/10 text-slate-200 font-bold">✕</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button data-mode="4p-teams" class="mode-btn p-3 rounded-2xl border border-amber-400/50 bg-amber-500/20 text-left">
+            <div class="text-xs font-extrabold text-amber-200">4P Teams</div>
+            <div class="text-[10px] text-slate-300">2v2 + Group Audio</div>
+          </button>
+          <button data-mode="2p-duel" class="mode-btn p-3 rounded-2xl border border-white/15 bg-white/5 text-left">
+            <div class="text-xs font-extrabold text-white">2P Duel</div>
+            <div class="text-[10px] text-slate-300">1v1 Classic</div>
+          </button>
+          <button data-mode="ai-practice" class="mode-btn p-3 rounded-2xl border border-white/15 bg-white/5 text-left">
+            <div class="text-xs font-extrabold text-white">AI Practice</div>
+            <div class="text-[10px] text-slate-300">Smart Bot Opponents</div>
+          </button>
+          <button data-mode="local-pass" class="mode-btn p-3 rounded-2xl border border-white/15 bg-white/5 text-left">
+            <div class="text-xs font-extrabold text-white">Local Pass</div>
+            <div class="text-[10px] text-slate-300">Same Device 4P</div>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input id="input-room" type="text" maxlength="8" value="7419" class="flex-1 px-3 py-2 rounded-xl bg-slate-900/90 border border-white/15 text-sm font-mono text-amber-200 outline-none" placeholder="Room Code" />
+          <button id="btn-create-room" class="px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs">Join / Create</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Telegram Hub, XP, Leaderboard & History Modal -->
+    <div id="modal-hub" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="glass-panel w-full max-w-md rounded-3xl p-5 flex flex-col gap-4 max-h-[85vh] overflow-y-auto thin-scroll">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center font-extrabold text-white">
+              TG
+            </div>
+            <div>
+              <div id="tg-user-name" class="text-sm font-extrabold text-white">Rohit (Guest)</div>
+              <div id="tg-xp-line" class="text-[11px] text-amber-300">Level 4 • 1,240 XP</div>
+            </div>
+          </div>
+          <button data-close="modal-hub" class="w-8 h-8 rounded-full bg-white/10 text-slate-200 font-bold">✕</button>
+        </div>
+
+        <button id="btn-invite-tg" class="w-full py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs transition">
+          Share Invite Link (Telegram Mini App)
+        </button>
+
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-amber-200 mb-2">Global Leaderboard</h3>
+          <div id="leaderboard-list" class="flex flex-col gap-1.5 text-xs"></div>
+        </div>
+
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">Match History</h3>
+          <div id="history-list" class="flex flex-col gap-1.5 text-xs"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Match Victory Modal -->
+    <div id="modal-win" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="glass-panel w-full max-w-sm rounded-3xl p-6 text-center flex flex-col gap-3">
+        <div class="text-4xl">🏆</div>
+        <h2 id="win-title" class="text-xl font-extrabold text-amber-200">Team 1 Wins!</h2>
+        <p id="win-subtitle" class="text-xs text-slate-300">+150 XP awarded • Queen covered</p>
+        <button id="btn-win-rematch" class="mt-2 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-sm">
+          Play Again
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. TELEGRAM MINI APP SAFE SHIM & PERSISTENT STATE
+      // =========================================================================
+      const tgApp = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      if (tgApp) {
+        try {
+          tgApp.ready();
+          tgApp.expand();
+        } catch (_) {}
+      }
+
+      const STORAGE_KEY = 'sun_carrom_state_v1';
+      const defaultProfile = {
+        xp: 1240,
+        roomCode: '7419',
+        mode: '4p-teams',
+        history: [
+          { result: 'Win', detail: '4P Teams • 24-14 • Queen', time: 'Today' },
+          { result: 'Win', detail: 'AI Practice • 18-9', time: 'Yesterday' }
+        ],
+        leaderboard: [
+          { name: 'Priya_S', xp: 4820, rank: 1 },
+          { name: 'VikramK', xp: 3910, rank: 2 },
+          { name: 'Rohit (You)', xp: 1240, rank: 3 },
+          { name: 'Alex_M', xp: 980, rank: 4 }
+        ]
+      };
+
+      function loadProfile() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(defaultProfile);
+          return { ...structuredClone(defaultProfile), ...JSON.parse(raw) };
+        } catch (_) {
+          return structuredClone(defaultProfile);
+        }
+      }
+
+      const profile = loadProfile();
+      function saveProfile() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+        } catch (_) {}
+      }
+
+      // =========================================================================
+      // 2. VELOCITY-MAPPED WEB AUDIO SYNTHESIZER & HAPTICS
+      // =========================================================================
+      const AudioEngine = (() => {
+        let ctx = null;
+        let noiseBuffer = null;
+        let muted = false;
+        let lastSoundTime = 0;
+
+        function ensureContext() {
+          if (muted) return null;
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            ctx = new AudioCtx();
+
+            // Shared short white-noise buffer for disc click transients & board coupling
+            const length = Math.floor(ctx.sampleRate * 0.08);
+            noiseBuffer = ctx.createBuffer(1, length, ctx.sampleRate);
+            const data = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < length; i++) {
+              data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (length * 0.25));
+            }
+          }
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        }
+
+        function playImpact(intensity = 0.5, type = 'coin', jitter = 0) {
+          const c = ensureContext();
+          if (!c) return;
+          const now = c.currentTime;
+          // Rate-limit dense multi-coin clusters so impacts stay crisp instead of clipping
+          if (now - lastSoundTime < 0.014 && type === 'coin') return;
+          lastSoundTime = now;
+
+          const v = Math.min(1, Math.max(0.04, intensity));
+          const pitchJitter = 1 + (jitter || (Math.random() - 0.5) * 0.08);
+
+          // 1. Resonant disc body modes (two detuned partials like real acrylic/wood carrom men)
+          const baseFreq =
+            type === 'striker' ? 690 + v * 280 :
+            type === 'wall' ? 210 + v * 90 :
+            840 + v * 340;
+
+          const modes = type === 'wall'
+            ? [baseFreq * pitchJitter, baseFreq * 1.65 * pitchJitter]
+            : [baseFreq * pitchJitter, baseFreq * 2.18 * pitchJitter];
+
+          modes.forEach((freq, idx) => {
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = idx === 0 ? 'triangle' : 'sine';
+            const dur = type === 'wall' ? 0.11 : 0.045 + v * 0.03;
+
+            osc.frequency.setValueAtTime(freq, now);
+            osc.frequency.exponentialRampToValueAtTime(Math.max(55, freq * 0.42), now + dur);
+
+            const peak = (idx === 0 ? 0.34 : 0.14) * Math.pow(v, 0.72);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(peak, now + 0.002);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(now);
+            osc.stop(now + dur + 0.01);
+          });
+
+          // 2. Bandpass-filtered click transient (captures the hard acrylic/wood snap)
+          if (noiseBuffer) {
+            const noise = c.createBufferSource();
+            noise.buffer = noiseBuffer;
+
+            const filter = c.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(
+              type === 'wall' ? 620 + v * 500 : 1900 + v * 2400,
+              now
+            );
+            filter.Q.setValueAtTime(type === 'wall' ? 1.4 : 3.2, now);
+
+            const nGain = c.createGain();
+            const nPeak = (type === 'striker' ? 0.28 : type === 'wall' ? 0.18 : 0.2) * v;
+            nGain.gain.setValueAtTime(nPeak, now);
+            nGain.gain.exponentialRampToValueAtTime(0.001, now + (type === 'wall' ? 0.07 : 0.028));
+
+            noise.connect(filter);
+            filter.connect(nGain);
+            nGain.connect(c.destination);
+            noise.start(now);
+            noise.stop(now + 0.08);
+          }
+        }
+
+        // Layered striker launch: sharp polymer snap, dense wooden-board thump,
+        // and a short resonant tail. Kept synthesized so no external audio files are needed.
+        function playStrike(power = 0.6) {
+          const c = ensureContext();
+          if (!c) return;
+          const now = c.currentTime;
+          const v = Math.max(0.12, Math.min(1, power));
+          const master = c.createGain();
+          master.gain.setValueAtTime(0.0001, now);
+          master.gain.linearRampToValueAtTime(0.72 * (0.45 + v * 0.55), now + 0.003);
+          master.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+          master.connect(c.destination);
+
+          // Low wooden body resonance
+          const body = c.createOscillator();
+          const bodyGain = c.createGain();
+          body.type = 'sine';
+          body.frequency.setValueAtTime(145 + v * 42, now);
+          body.frequency.exponentialRampToValueAtTime(68, now + 0.19);
+          bodyGain.gain.setValueAtTime(0.0001, now);
+          bodyGain.gain.linearRampToValueAtTime(0.34 * v, now + 0.004);
+          bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+          body.connect(bodyGain); bodyGain.connect(master);
+          body.start(now); body.stop(now + 0.21);
+
+          // Bright hard-plastic click
+          const click = c.createOscillator();
+          const clickGain = c.createGain();
+          click.type = 'triangle';
+          click.frequency.setValueAtTime(1750 + v * 900, now);
+          click.frequency.exponentialRampToValueAtTime(520, now + 0.035);
+          clickGain.gain.setValueAtTime(0.24 * v, now);
+          clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+          click.connect(clickGain); clickGain.connect(master);
+          click.start(now); click.stop(now + 0.05);
+
+          if (noiseBuffer) {
+            const snap = c.createBufferSource();
+            const filter = c.createBiquadFilter();
+            const snapGain = c.createGain();
+            snap.buffer = noiseBuffer;
+            filter.type = 'highpass';
+            filter.frequency.setValueAtTime(1100, now);
+            snapGain.gain.setValueAtTime(0.22 * v, now);
+            snapGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
+            snap.connect(filter); filter.connect(snapGain); snapGain.connect(master);
+            snap.start(now); snap.stop(now + 0.04);
+          }
+        }
+
+        function playRoll(speed = 1) {
+          const c = ensureContext();
+          if (!c || speed < 1.2) return;
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          const filter = c.createBiquadFilter();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(95 + Math.min(90, speed * 5), now);
+          filter.type = 'lowpass'; filter.frequency.setValueAtTime(260, now);
+          gain.gain.setValueAtTime(Math.min(0.035, speed * 0.0015), now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+          osc.connect(filter); filter.connect(gain); gain.connect(c.destination);
+          osc.start(now); osc.stop(now + 0.06);
+        }
+
+        function playPocket(isQueen = false) {
+          const c = ensureContext();
+          if (!c) return;
+          const now = c.currentTime;
+
+          // Hollow net drop thud
+          const thud = c.createOscillator();
+          const tGain = c.createGain();
+          thud.type = 'sine';
+          thud.frequency.setValueAtTime(165, now);
+          thud.frequency.exponentialRampToValueAtTime(52, now + 0.16);
+          tGain.gain.setValueAtTime(0.32, now);
+          tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          thud.connect(tGain);
+          tGain.connect(c.destination);
+          thud.start(now);
+          thud.stop(now + 0.2);
+
+          const notes = isQueen ? [523.25, 659.25, 783.99, 1046.5] : [440, 330];
+          notes.forEach((freq, i) => {
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.055);
+            gain.gain.setValueAtTime(0.16, now + i * 0.055);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.2);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(now + i * 0.055);
+            osc.stop(now + i * 0.055 + 0.22);
+          });
+        }
+
+        function playVictory() {
+          const c = ensureContext();
+          if (!c) return;
+          const now = c.currentTime;
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+            gain.gain.setValueAtTime(0.22, now + idx * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.35);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(now + idx * 0.11);
+            osc.stop(now + idx * 0.11 + 0.38);
+          });
+        }
+
+        function haptic(ms = 18) {
+          try {
+            if (navigator.vibrate) navigator.vibrate(ms);
+          } catch (_) {}
+        }
+
+        return {
+          playImpact,
+          playStrike,
+          playRoll,
+          playPocket,
+          playVictory,
+          haptic,
+          toggleMute() {
+            muted = !muted;
+            return muted;
+          },
+          isMuted() {
+            return muted;
+          }
+        };
+      })();
+
+      // =========================================================================
+      // 3. GROUP AUDIO CALL BAR & OPTIONAL MIC TEST
+      // =========================================================================
+      const VoiceCall = (() => {
+        const players = [
+          { id: 0, name: 'Rohit', team: 1, color: 'white', isAI: false, avatar: '🧑🏽', coins: 0, speaking: true },
+          { id: 1, name: 'Priya', team: 2, color: 'black', isAI: true, avatar: '👩🏽', coins: 0, speaking: false },
+          { id: 2, name: 'Alex', team: 1, color: 'white', isAI: true, avatar: '🧔🏻', coins: 0, speaking: false },
+          { id: 3, name: 'Vikram', team: 2, color: 'black', isAI: true, avatar: '👨🏾', coins: 0, speaking: false }
+        ];
+
+        let micOn = true;
+        let deafened = false;
+        let micStream = null;
+        let analyser = null;
+        let micData = null;
+
+        const waveEl = document.getElementById('waveform');
+        const bars = [];
+        for (let i = 0; i < 18; i++) {
+          const b = document.createElement('div');
+          b.className = 'wave-bar';
+          b.style.height = '4px';
+          waveEl.appendChild(b);
+          bars.push(b);
+        }
+
+        function updateWaveform(turnIdx) {
+          let level = 0;
+          if (analyser && micData && micOn && !deafened) {
+            analyser.getByteFrequencyData(micData);
+            let sum = 0;
+            for (let i = 0; i < micData.length; i++) sum += micData[i];
+            level = sum / (micData.length * 255);
+          }
+
+          bars.forEach((b, idx) => {
+            if (deafened) {
+              b.style.height = '2px';
+              return;
+            }
+            const sim = Math.abs(Math.sin(performance.now() * 0.008 + idx * 0.7 + turnIdx)) * (micOn ? 0.75 : 0.2);
+            const h = Math.max(3, Math.min(14, Math.round((sim * 0.65 + level * 0.9) * 14)));
+            b.style.height = h + 'px';
+          });
+        }
+
+        async function toggleMicTest() {
+          const btn = document.getElementById('btn-test-mic');
+          if (micStream) {
+            micStream.getTracks().forEach(t => t.stop());
+            micStream = null;
+            analyser = null;
+            btn.textContent = 'Test Mic';
+            showToast('Mic test stopped');
+            return;
+          }
+          try {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+              showToast('Mic API unavailable in this browser');
+              return;
+            }
+            micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            const c = new AudioCtx();
+            const src = c.createMediaStreamSource(micStream);
+            analyser = c.createAnalyser();
+            analyser.fftSize = 64;
+            micData = new Uint8Array(analyser.frequencyBinCount);
+            src.connect(analyser);
+            btn.textContent = 'Stop Mic';
+            showToast('Live mic level active');
+          } catch (_) {
+            showToast('Mic permission denied (simulated voice active)');
+          }
+        }
+
+        return {
+          players,
+          getMicOn: () => micOn,
+          getDeafened: () => deafened,
+          toggleMic() {
+            micOn = !micOn;
+            const btn = document.getElementById('btn-mic');
+            btn.textContent = micOn ? '🎤 Mic On' : '🔇 Muted';
+            btn.className = micOn
+              ? 'px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+              : 'px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-rose-500/20 text-rose-200 border border-rose-400/40';
+          },
+          toggleDeafen() {
+            deafened = !deafened;
+            const btn = document.getElementById('btn-deafen');
+            btn.textContent = deafened ? '🔕 Deafened' : '🎧 Audio';
+          },
+          toggleMicTest,
+          updateWaveform
+        };
+      })();
+
+      // =========================================================================
+      // 4. THREE.JS 3D CARROM BOARD, BEVELED PIECES & LIGHTING
+      // =========================================================================
+      const BOARD_HALF = 4.2;
+      const RAIL_THICK = 0.55;
+      const POCKET_RADIUS = 0.37;
+      const COIN_RADIUS = 0.21;
+      const STRIKER_RADIUS = 0.285;
+      const BASELINE_Y = 2.95;
+
+      const canvas = document.getElementById('carrom-canvas');
+      const wrap = document.getElementById('canvas-wrap');
+
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+
+      const scene = new THREE.Scene();
+
+      const ambientLight = new THREE.AmbientLight(0xfff5e4, 0.62);
+      scene.add(ambientLight);
+
+      const sunLight = new THREE.DirectionalLight(0xffe7b8, 1.45);
+      sunLight.position.set(5, 13, 6);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(1024, 1024);
+      sunLight.shadow.camera.near = 2;
+      sunLight.shadow.camera.far = 28;
+      const d = 6.5;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      scene.add(sunLight);
+
+      const rimLight = new THREE.PointLight(0xf59e0b, 0.85, 22);
+      rimLight.position.set(-6, 5, -6);
+      scene.add(rimLight);
+
+      function makeBoardTexture() {
+        const c = document.createElement('canvas');
+        c.width = 1024;
+        c.height = 1024;
+        const g = c.getContext('2d');
+
+        const grad = g.createRadialGradient(512, 512, 60, 512, 512, 740);
+        grad.addColorStop(0, '#e8c48e');
+        grad.addColorStop(0.65, '#d6a86a');
+        grad.addColorStop(1, '#bd8b4d');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 1024, 1024);
+
+        g.strokeStyle = 'rgba(110, 62, 22, 0.08)';
+        g.lineWidth = 2;
+        for (let y = 0; y < 1024; y += 12) {
+          g.beginPath();
+          g.moveTo(0, y);
+          g.bezierCurveTo(320, y + 8, 700, y - 8, 1024, y);
+          g.stroke();
+        }
+
+        // Subtle boric-acid powder dusting
+        for (let i = 0; i < 450; i++) {
+          const px = Math.random() * 1024;
+          const py = Math.random() * 1024;
+          g.fillStyle = `rgba(255, 250, 235, ${0.015 + Math.random() * 0.03})`;
+          g.beginPath();
+          g.arc(px, py, 2 + Math.random() * 12, 0, Math.PI * 2);
+          g.fill();
+        }
+
+        g.strokeStyle = '#7c2d12';
+        g.lineWidth = 4;
+        g.beginPath();
+        g.arc(512, 512, 128, 0, Math.PI * 2);
+        g.stroke();
+
+        g.beginPath();
+        g.arc(512, 512, 34, 0, Math.PI * 2);
+        g.stroke();
+
+        for (let i = 0; i < 12; i++) {
+          const ang = (i * Math.PI) / 6;
+          g.beginPath();
+          g.moveTo(512 + Math.cos(ang) * 34, 512 + Math.sin(ang) * 34);
+          g.lineTo(512 + Math.cos(ang) * 124, 512 + Math.sin(ang) * 124);
+          g.stroke();
+        }
+
+        const inset = 152;
+        const span = 1024 - inset * 2;
+        g.lineWidth = 5;
+        g.strokeRect(inset, inset, span, span);
+
+        g.lineWidth = 3;
+        g.strokeRect(inset + 24, inset + 24, span - 48, span - 48);
+
+        const ends = [
+          [inset, inset], [1024 - inset, inset],
+          [inset, 1024 - inset], [1024 - inset, 1024 - inset]
+        ];
+        ends.forEach(([x, y]) => {
+          g.fillStyle = '#b91c1c';
+          g.beginPath();
+          g.arc(x, y, 22, 0, Math.PI * 2);
+          g.fill();
+          g.strokeStyle = '#451a03';
+          g.stroke();
+        });
+
+        const corners = [
+          [85, 85], [939, 85], [85, 939], [939, 939]
+        ];
+        corners.forEach(([cx, cy]) => {
+          const dx = 512 - cx;
+          const dy = 512 - cy;
+          const len = Math.hypot(dx, dy);
+          const ux = dx / len;
+          const uy = dy / len;
+          g.strokeStyle = 'rgba(124, 45, 18, 0.55)';
+          g.lineWidth = 3;
+          g.beginPath();
+          g.moveTo(cx + ux * 95, cy + uy * 95);
+          g.lineTo(cx + ux * 225, cy + uy * 225);
+          g.stroke();
+        });
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 4;
+        return tex;
+      }
+
+      const boardGroup = new THREE.Group();
+      scene.add(boardGroup);
+
+      const surfaceGeo = new THREE.BoxGeometry(BOARD_HALF * 2, 0.28, BOARD_HALF * 2);
+      const surfaceMat = new THREE.MeshStandardMaterial({
+        map: makeBoardTexture(),
+        roughness: 0.34,
+        metalness: 0.04
+      });
+      const surfaceMesh = new THREE.Mesh(surfaceGeo, surfaceMat);
+      surfaceMesh.position.y = -0.14;
+      surfaceMesh.receiveShadow = true;
+      boardGroup.add(surfaceMesh);
+
+      const railMat = new THREE.MeshStandardMaterial({
+        color: 0x4e2611,
+        roughness: 0.42,
+        metalness: 0.12
+      });
+      const goldCornerMat = new THREE.MeshStandardMaterial({
+        color: 0xd9a441,
+        roughness: 0.25,
+        metalness: 0.78
+      });
+
+      const railLen = BOARD_HALF * 2 + RAIL_THICK * 2;
+      const rails = [
+        [0, 0.16, -(BOARD_HALF + RAIL_THICK / 2), railLen, 0.56, RAIL_THICK],
+        [0, 0.16, (BOARD_HALF + RAIL_THICK / 2), railLen, 0.56, RAIL_THICK],
+        [-(BOARD_HALF + RAIL_THICK / 2), 0.16, 0, RAIL_THICK, 0.56, BOARD_HALF * 2],
+        [(BOARD_HALF + RAIL_THICK / 2), 0.16, 0, RAIL_THICK, 0.56, BOARD_HALF * 2]
+      ];
+      rails.forEach(([x, y, z, w, h, d]) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), railMat);
+        m.position.set(x, y, z);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        boardGroup.add(m);
+      });
+
+      const pocketCoords = [
+        [-BOARD_HALF + 0.32, -BOARD_HALF + 0.32],
+        [BOARD_HALF - 0.32, -BOARD_HALF + 0.32],
+        [-BOARD_HALF + 0.32, BOARD_HALF - 0.32],
+        [BOARD_HALF - 0.32, BOARD_HALF - 0.32]
+      ];
+      const pocketGeo = new THREE.CylinderGeometry(POCKET_RADIUS, POCKET_RADIUS * 0.85, 0.32, 24);
+      const pocketMat = new THREE.MeshStandardMaterial({ color: 0x090d14, roughness: 0.95 });
+
+      pocketCoords.forEach(([px, pz]) => {
+        const p = new THREE.Mesh(pocketGeo, pocketMat);
+        p.position.set(px, 0.01, pz);
+        boardGroup.add(p);
+
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(RAIL_THICK + 0.25, 0.62, RAIL_THICK + 0.25), goldCornerMat);
+        cap.position.set(px * 1.13, 0.18, pz * 1.13);
+        cap.castShadow = true;
+        boardGroup.add(cap);
+      });
+
+      // Aiming: striker ray + ghost-ball marker + deflected target ray
+      const aimLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+        new THREE.LineBasicMaterial({ color: 0xfde047 })
+      );
+      aimLine.visible = false;
+      boardGroup.add(aimLine);
+
+      const targetLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+        new THREE.LineBasicMaterial({ color: 0x38bdf8 })
+      );
+      targetLine.visible = false;
+      boardGroup.add(targetLine);
+
+      const hitRing = new THREE.Mesh(
+        new THREE.RingGeometry(COIN_RADIUS * 0.72, COIN_RADIUS * 1.12, 28),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.82 })
+      );
+      hitRing.rotation.x = -Math.PI / 2;
+      hitRing.position.y = 0.06;
+      hitRing.visible = false;
+      boardGroup.add(hitRing);
+
+      // Camera & Orbit State
+      const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 60);
+      const camPresets = {
+        overhead: { radius: 13.4, pitch: 1.48, yaw: 0 },
+        angled: { radius: 13.2, pitch: 0.92, yaw: 0 },
+        low: { radius: 13.6, pitch: 0.66, yaw: 0 }
+      };
+      let camRadius = camPresets.angled.radius;
+      let camPitch = camPresets.angled.pitch;
+      let camYaw = 0;
+      let targetBoardRotY = 0;
+
+      function updateCamera() {
+        const clampedPitch = Math.max(0.45, Math.min(1.53, camPitch));
+        const x = Math.sin(camYaw) * Math.cos(clampedPitch) * camRadius;
+        const y = Math.sin(clampedPitch) * camRadius;
+        const z = Math.cos(camYaw) * Math.cos(clampedPitch) * camRadius;
+        camera.position.set(x, y, z);
+        camera.lookAt(0, 0, 0);
+      }
+
+      // =========================================================================
+      // 5. BEVELED 3D PIECES, CONTACT SHADOWS & PHYSICS ENGINE
+      // =========================================================================
+      function makeBeveledDiscGeo(radius, height, bevel) {
+        const r = Math.max(0.02, radius - bevel);
+        const pts = [
+          new THREE.Vector2(0, -height * 0.5),
+          new THREE.Vector2(r, -height * 0.5),
+          new THREE.Vector2(radius, -height * 0.5 + bevel),
+          new THREE.Vector2(radius, height * 0.5 - bevel),
+          new THREE.Vector2(r, height * 0.5),
+          new THREE.Vector2(0, height * 0.5)
+        ];
+        return new THREE.LatheGeometry(pts, 32);
+      }
+
+      const coinGeo = makeBeveledDiscGeo(COIN_RADIUS, 0.115, 0.028);
+      const strikerGeo = makeBeveledDiscGeo(STRIKER_RADIUS, 0.155, 0.036);
+      const grooveGeo = new THREE.TorusGeometry(COIN_RADIUS * 0.56, 0.014, 8, 24);
+      grooveGeo.rotateX(Math.PI / 2);
+
+      const strikerRingGeo = new THREE.TorusGeometry(STRIKER_RADIUS * 0.68, 0.02, 10, 32);
+      strikerRingGeo.rotateX(Math.PI / 2);
+
+      const shadowGeo = new THREE.CircleGeometry(1, 24);
+      shadowGeo.rotateX(-Math.PI / 2);
+
+      const whiteMat = new THREE.MeshPhysicalMaterial({ color: 0xf4ead5, roughness: 0.19, metalness: 0.04, clearcoat: 0.72, clearcoatRoughness: 0.16 });
+      const blackMat = new THREE.MeshPhysicalMaterial({ color: 0x171c25, roughness: 0.22, metalness: 0.12, clearcoat: 0.85, clearcoatRoughness: 0.12 });
+      const queenMat = new THREE.MeshPhysicalMaterial({ color: 0xc91f35, roughness: 0.17, metalness: 0.1, clearcoat: 0.9, clearcoatRoughness: 0.1, emissive: 0x28030a, emissiveIntensity: 0.16 });
+      const strikerMat = new THREE.MeshPhysicalMaterial({ color: 0xf4c65e, roughness: 0.12, metalness: 0.58, clearcoat: 1, clearcoatRoughness: 0.08 });
+      const grooveMat = new THREE.MeshStandardMaterial({ color: 0x75400e, roughness: 0.27, metalness: 0.62 });
+      const shadowMat = new THREE.MeshBasicMaterial({ color: 0x140b04, transparent: true, opacity: 0.34, depthWrite: false });
+
+      let bodies = [];
+      let striker = null;
+      let turnIndex = 0;
+      let mode = profile.mode || '4p-teams';
+      let queenState = 'center';
+      let queenPocketedByTeam = null;
+      let pocketedThisTurn = [];
+      let strikerPocketedThisTurn = false;
+      let matchOver = false;
+
+      function createBody(type, x, z, radius, mass) {
+        const mat = type === 'white' ? whiteMat : type === 'black' ? blackMat : type === 'queen' ? queenMat : strikerMat;
+        const geo = type === 'striker' ? strikerGeo : coinGeo;
+        const mesh = new THREE.Mesh(geo, mat);
+        const h = type === 'striker' ? 0.078 : 0.058;
+        mesh.position.set(x, h, z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+
+        // Engraved face ring for realistic top-down silhouette
+        const ring = new THREE.Mesh(type === 'striker' ? strikerRingGeo : grooveGeo, grooveMat);
+        ring.position.y = type === 'striker' ? 0.079 : 0.059;
+        mesh.add(ring);
+
+        // Contact shadow sitting directly on the board surface
+        const contactShadow = new THREE.Mesh(shadowGeo, shadowMat);
+        contactShadow.scale.set(radius * 1.12, 1, radius * 1.12);
+        contactShadow.position.set(x, 0.008, z);
+        boardGroup.add(contactShadow);
+
+        boardGroup.add(mesh);
+
+        return {
+          type,
+          x,
+          z,
+          vx: 0,
+          vz: 0,
+          r: radius,
+          m: mass,
+          pocketed: false,
+          mesh,
+          contactShadow
+        };
+      }
+
+      function clearBodies() {
+        bodies.forEach(b => {
+          boardGroup.remove(b.mesh);
+          boardGroup.remove(b.contactShadow);
+        });
+        bodies = [];
+        striker = null;
+      }
+
+      function rackBoard() {
+        clearBodies();
+        queenState = 'center';
+        queenPocketedByTeam = null;
+        pocketedThisTurn = [];
+        strikerPocketedThisTurn = false;
+        matchOver = false;
+        VoiceCall.players.forEach(p => (p.coins = 0));
+
+        bodies.push(createBody('queen', 0, 0, COIN_RADIUS, 1.0));
+
+        const r1 = COIN_RADIUS * 2.15;
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3;
+          bodies.push(createBody(i % 2 === 0 ? 'white' : 'black', Math.cos(a) * r1, Math.sin(a) * r1, COIN_RADIUS, 1.0));
+        }
+
+        const r2 = COIN_RADIUS * 4.28;
+        for (let i = 0; i < 12; i++) {
+          const a = (i * Math.PI) / 6;
+          bodies.push(createBody(i % 2 === 0 ? 'black' : 'white', Math.cos(a) * r2, Math.sin(a) * r2, COIN_RADIUS, 1.0));
+        }
+
+        // Authentic heavy striker (2.5x mass of a carrom man)
+        striker = createBody('striker', 0, BASELINE_Y, STRIKER_RADIUS, 2.5);
+        bodies.push(striker);
+
+        document.getElementById('slider-pos').value = 0;
+        renderHUD();
+      }
+
+      function anyMoving() {
+        return bodies.some(b => !b.pocketed && (Math.abs(b.vx) > 0.035 || Math.abs(b.vz) > 0.035));
+      }
+
+      function stepPhysics(dt) {
+        const subSteps = 4;
+        const h = dt / subSteps;
+
+        for (let s = 0; s < subSteps; s++) {
+          for (const b of bodies) {
+            if (b.pocketed) continue;
+            b.x += b.vx * h;
+            b.z += b.vz * h;
+
+            const friction = Math.pow(0.986, h * 60);
+            b.vx *= friction;
+            b.vz *= friction;
+
+            if (Math.hypot(b.vx, b.vz) < 0.03) {
+              b.vx = 0;
+              b.vz = 0;
+            }
+
+            const limit = BOARD_HALF - b.r;
+            if (b.x < -limit) {
+              b.x = -limit;
+              const speed = Math.abs(b.vx);
+              b.vx = Math.abs(b.vx) * 0.84;
+              if (speed > 1.1) AudioEngine.playImpact(speed / 15, 'wall');
+            } else if (b.x > limit) {
+              b.x = limit;
+              const speed = Math.abs(b.vx);
+              b.vx = -Math.abs(b.vx) * 0.84;
+              if (speed > 1.1) AudioEngine.playImpact(speed / 15, 'wall');
+            }
+
+            if (b.z < -limit) {
+              b.z = -limit;
+              const speed = Math.abs(b.vz);
+              b.vz = Math.abs(b.vz) * 0.84;
+              if (speed > 1.1) AudioEngine.playImpact(speed / 15, 'wall');
+            } else if (b.z > limit) {
+              b.z = limit;
+              const speed = Math.abs(b.vz);
+              b.vz = -Math.abs(b.vz) * 0.84;
+              if (speed > 1.1) AudioEngine.playImpact(speed / 15, 'wall');
+            }
+
+            for (const [px, pz] of pocketCoords) {
+              if (Math.hypot(b.x - px, b.z - pz) < POCKET_RADIUS * 0.96) {
+                b.pocketed = true;
+                b.vx = 0;
+                b.vz = 0;
+                b.mesh.visible = false;
+                b.contactShadow.visible = false;
+
+                if (b.type === 'striker') {
+                  strikerPocketedThisTurn = true;
+                  AudioEngine.playPocket(false);
+                  AudioEngine.haptic(35);
+                } else {
+                  pocketedThisTurn.push(b.type);
+                  AudioEngine.playPocket(b.type === 'queen');
+                  AudioEngine.haptic(b.type === 'queen' ? 45 : 22);
+                }
+                break;
+              }
+            }
+          }
+
+          for (let i = 0; i < bodies.length; i++) {
+            const a = bodies[i];
+            if (a.pocketed) continue;
+            for (let j = i + 1; j < bodies.length; j++) {
+              const b = bodies[j];
+              if (b.pocketed) continue;
+
+              const dx = b.x - a.x;
+              const dz = b.z - a.z;
+              const dist = Math.hypot(dx, dz);
+              const minDist = a.r + b.r;
+
+              if (dist > 0 && dist < minDist) {
+                const nx = dx / dist;
+                const nz = dz / dist;
+                const overlap = (minDist - dist) * 0.5;
+                a.x -= nx * overlap;
+                a.z -= nz * overlap;
+                b.x += nx * overlap;
+                b.z += nz * overlap;
+
+                const rvx = b.vx - a.vx;
+                const rvz = b.vz - a.vz;
+                const velAlongNormal = rvx * nx + rvz * nz;
+                if (velAlongNormal < 0) {
+                  const isStrikerPair = a.type === 'striker' || b.type === 'striker';
+                  const restitution = isStrikerPair ? 0.87 : 0.92;
+                  const imp = (-(1 + restitution) * velAlongNormal) / (1 / a.m + 1 / b.m);
+                  const ix = imp * nx;
+                  const iz = imp * nz;
+                  a.vx -= ix / a.m;
+                  a.vz -= iz / a.m;
+                  b.vx += ix / b.m;
+                  b.vz += iz / b.m;
+
+                  const relSpeed = Math.abs(velAlongNormal);
+                  if (relSpeed > 0.55) {
+                    AudioEngine.playImpact(relSpeed / 14, isStrikerPair ? 'striker' : 'coin');
+                    if (isStrikerPair) AudioEngine.haptic(Math.min(30, Math.round(relSpeed * 2)));
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        for (const b of bodies) {
+          if (!b.pocketed) {
+            b.mesh.position.x = b.x;
+            b.mesh.position.z = b.z;
+            const spinSpeed = Math.hypot(b.vx, b.vz);
+            if (spinSpeed > 0.08) {
+              b.mesh.rotation.x += b.vz * dt * 0.2;
+              b.mesh.rotation.z -= b.vx * dt * 0.2;
+            }
+            b.contactShadow.position.x = b.x;
+            b.contactShadow.position.z = b.z;
+          }
+        }
+      }
+
+      // =========================================================================
+      // 6. AIMING (GHOST-BALL + DEFLECTED VECTOR), DRAG CONTROLS & AI BOT
+      // =========================================================================
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+      const boardPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+      let dragMode = null;
+      let aimAngle = -Math.PI / 2;
+      let aimPower = 0;
+      let fineAim = false;
+      let turnSettling = false;
+
+      function getBoardPoint(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+        const pt = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(boardPlane, pt)) {
+          const cos = Math.cos(-boardGroup.rotation.y);
+          const sin = Math.sin(-boardGroup.rotation.y);
+          return {
+            x: pt.x * cos - pt.z * sin,
+            z: pt.x * sin + pt.z * cos
+          };
+        }
+        return null;
+      }
+
+      function computeAimPreview() {
+        if (!striker || striker.pocketed || anyMoving() || turnSettling || matchOver) {
+          aimLine.visible = false;
+          targetLine.visible = false;
+          hitRing.visible = false;
+          return;
+        }
+        const dx = Math.cos(aimAngle);
+        const dz = Math.sin(aimAngle);
+        let hitDist = 7.5;
+        let hitBody = null;
+
+        for (let t = 0.2; t < 8.4; t += 0.06) {
+          const px = striker.x + dx * t;
+          const pz = striker.z + dz * t;
+          if (Math.abs(px) > BOARD_HALF - striker.r || Math.abs(pz) > BOARD_HALF - striker.r) {
+            hitDist = t;
+            break;
+          }
+          for (const b of bodies) {
+            if (b === striker || b.pocketed) continue;
+            if (Math.hypot(px - b.x, pz - b.z) < striker.r + b.r) {
+              hitDist = t;
+              hitBody = b;
+              break;
+            }
+          }
+          if (hitBody) break;
+        }
+
+        const impactX = striker.x + dx * hitDist;
+        const impactZ = striker.z + dz * hitDist;
+
+        const posAttr = aimLine.geometry.attributes.position;
+        posAttr.setXYZ(0, striker.x, 0.085, striker.z);
+        posAttr.setXYZ(1, impactX, 0.085, impactZ);
+        posAttr.needsUpdate = true;
+        aimLine.visible = true;
+
+        if (hitBody) {
+          hitRing.position.set(impactX, 0.065, impactZ);
+          hitRing.visible = true;
+
+          // Deflected coin trajectory vector
+          const nx = hitBody.x - impactX;
+          const nz = hitBody.z - impactZ;
+          const nLen = Math.hypot(nx, nz) || 1;
+          const ux = nx / nLen;
+          const uz = nz / nLen;
+
+          const tAttr = targetLine.geometry.attributes.position;
+          tAttr.setXYZ(0, hitBody.x, 0.085, hitBody.z);
+          tAttr.setXYZ(1, hitBody.x + ux * 2.5, 0.085, hitBody.z + uz * 2.5);
+          tAttr.needsUpdate = true;
+          targetLine.visible = true;
+        } else {
+          hitRing.visible = false;
+          targetLine.visible = false;
+        }
+      }
+
+      function shootStriker(angle, power) {
+        if (!striker || striker.pocketed || anyMoving() || turnSettling || matchOver) return;
+        const speed = Math.max(4.5, Math.min(22, power * 22));
+        striker.vx = Math.cos(angle) * speed;
+        striker.vz = Math.sin(angle) * speed;
+        AudioEngine.playStrike(power);
+        AudioEngine.haptic(Math.round(14 + power * 34));
+        aimLine.visible = false;
+        targetLine.visible = false;
+        hitRing.visible = false;
+        aimPower = 0;
+        document.getElementById('power-fill').style.width = '0%';
+        turnSettling = true;
+      }
+
+      function resolveTurn() {
+        const currentPlayer = VoiceCall.players[turnIndex];
+        const team = currentPlayer.team;
+        let scoredOwn = false;
+        let queenThisShot = false;
+
+        for (const t of pocketedThisTurn) {
+          if (t === 'queen') {
+            queenThisShot = true;
+            queenState = 'pending';
+            queenPocketedByTeam = team;
+          } else if (t === 'white' || t === 'black') {
+            currentPlayer.coins += 1;
+            scoredOwn = true;
+            if (queenState === 'pending' && queenPocketedByTeam === team) {
+              queenState = 'covered';
+              showToast(`Team ${team} covered the Queen!`);
+            }
+          }
+        }
+
+        if (queenState === 'pending' && !scoredOwn && !queenThisShot) {
+          const q = bodies.find(b => b.type === 'queen');
+          if (q) {
+            q.pocketed = false;
+            q.x = 0;
+            q.z = 0;
+            q.vx = 0;
+            q.vz = 0;
+            q.mesh.visible = true;
+            q.contactShadow.visible = true;
+            q.mesh.position.set(0, 0.058, 0);
+            q.contactShadow.position.set(0, 0.008, 0);
+          }
+          queenState = 'center';
+          showToast('Queen returned to center');
+        }
+
+        if (strikerPocketedThisTurn) {
+          currentPlayer.coins = Math.max(0, currentPlayer.coins - 1);
+          showToast(`Foul! ${currentPlayer.name} -1 coin`);
+          scoredOwn = false;
+        }
+
+        striker.pocketed = false;
+        striker.vx = 0;
+        striker.vz = 0;
+        striker.x = 0;
+        striker.z = BASELINE_Y;
+        striker.mesh.visible = true;
+        striker.contactShadow.visible = true;
+        striker.mesh.position.set(0, 0.078, BASELINE_Y);
+        striker.contactShadow.position.set(0, 0.008, BASELINE_Y);
+        document.getElementById('slider-pos').value = 0;
+
+        pocketedThisTurn = [];
+        strikerPocketedThisTurn = false;
+        turnSettling = false;
+
+        const team1Coins = VoiceCall.players.filter(p => p.team === 1).reduce((s, p) => s + p.coins, 0);
+        const team2Coins = VoiceCall.players.filter(p => p.team === 2).reduce((s, p) => s + p.coins, 0);
+        const target = mode === '2p-duel' ? 6 : 9;
+
+        if (team1Coins >= target || team2Coins >= target) {
+          matchOver = true;
+          const winnerTeam = team1Coins >= target ? 1 : 2;
+          AudioEngine.playVictory();
+          profile.xp += winnerTeam === 1 ? 150 : 40;
+          profile.history.unshift({
+            result: winnerTeam === 1 ? 'Win' : 'Loss',
+            detail: `${mode} • ${team1Coins}-${team2Coins}`,
+            time: 'Just now'
+          });
+          profile.history = profile.history.slice(0, 10);
+          saveProfile();
+          document.getElementById('win-title').textContent = `Team ${winnerTeam} Wins!`;
+          document.getElementById('win-subtitle').textContent = `Score ${team1Coins} - ${team2Coins} • +${winnerTeam === 1 ? 150 : 40} XP`;
+          document.getElementById('modal-win').classList.remove('hidden');
+          renderHUD();
+          return;
+        }
+
+        if (!scoredOwn) {
+          const step = mode === '2p-duel' ? 2 : 1;
+          turnIndex = (turnIndex + step) % 4;
+        }
+
+        renderHUD();
+        scheduleBotIfNeeded();
+      }
+
+      function scheduleBotIfNeeded() {
+        const p = VoiceCall.players[turnIndex];
+        const isBot = mode === 'ai-practice' && p.isAI;
+        if (!isBot || matchOver) return;
+
+        setTimeout(() => {
+          if (matchOver || anyMoving() || turnSettling) return;
+          const targets = bodies.filter(b => !b.pocketed && b.type !== 'striker');
+          if (!targets.length) return;
+          const pick = targets[Math.floor(Math.random() * targets.length)];
+          const sx = (Math.random() - 0.5) * 3.8;
+          striker.x = sx;
+          striker.z = BASELINE_Y;
+          striker.mesh.position.set(sx, 0.078, BASELINE_Y);
+          striker.contactShadow.position.set(sx, 0.008, BASELINE_Y);
+          const angle = Math.atan2(pick.z - striker.z, pick.x - striker.x) + (Math.random() - 0.5) * 0.09;
+          shootStriker(angle, 0.58 + Math.random() * 0.32);
+        }, 950);
+      }
+
+      // =========================================================================
+      // 7. INPUT HANDLING (POINTER, TOUCH, SLIDERS, CAMERA)
+      // =========================================================================
+      let lastPointer = { x: 0, y: 0 };
+
+      canvas.addEventListener('pointerdown', (e) => {
+        lastPointer = { x: e.clientX, y: e.clientY };
+        const p = VoiceCall.players[turnIndex];
+        const humanTurn = !(mode === 'ai-practice' && p.isAI);
+
+        if (e.button === 2 || !humanTurn || anyMoving() || turnSettling || matchOver) {
+          dragMode = 'orbit';
+          return;
+        }
+
+        const hit = getBoardPoint(e.clientX, e.clientY);
+        if (hit && Math.hypot(hit.x - striker.x, hit.z - striker.z) < STRIKER_RADIUS * 2.4) {
+          dragMode = 'aim';
+        } else {
+          dragMode = 'orbit';
+        }
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!dragMode) return;
+        const dx = e.clientX - lastPointer.x;
+        const dy = e.clientY - lastPointer.y;
+        lastPointer = { x: e.clientX, y: e.clientY };
+
+        if (dragMode === 'orbit') {
+          camYaw -= dx * 0.008;
+          camPitch += dy * 0.006;
+          updateCamera();
+        } else if (dragMode === 'aim' && striker) {
+          const pt = getBoardPoint(e.clientX, e.clientY);
+          if (!pt) return;
+          const vx = striker.x - pt.x;
+          const vz = striker.z - pt.z;
+          const dist = Math.hypot(vx, vz);
+          if (dist > 0.12) {
+            aimAngle = Math.atan2(vz, vx);
+            aimPower = Math.min(1, dist / 3.2);
+            document.getElementById('power-fill').style.width = `${Math.round(aimPower * 100)}%`;
+            computeAimPreview();
+          }
+        }
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (dragMode === 'aim' && aimPower > 0.08) {
+          shootStriker(aimAngle, aimPower);
+        }
+        dragMode = null;
+      });
+
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camRadius = Math.max(8.5, Math.min(19, camRadius + e.deltaY * 0.008));
+        updateCamera();
+      }, { passive: false });
+
+      document.getElementById('slider-pos').addEventListener('input', (e) => {
+        if (!striker || anyMoving() || turnSettling) return;
+        const norm = parseFloat(e.target.value);
+        striker.x = norm * (BOARD_HALF - 1.35);
+        striker.z = BASELINE_Y;
+        striker.mesh.position.set(striker.x, 0.078, striker.z);
+        striker.contactShadow.position.set(striker.x, 0.008, striker.z);
+        computeAimPreview();
+      });
+
+      const aimStep = () => (fineAim ? 0.018 : 0.055);
+      document.getElementById('btn-aim-left').addEventListener('click', () => {
+        aimAngle -= aimStep();
+        computeAimPreview();
+      });
+      document.getElementById('btn-aim-right').addEventListener('click', () => {
+        aimAngle += aimStep();
+        computeAimPreview();
+      });
+      document.getElementById('btn-shoot-assist').addEventListener('click', () => {
+        shootStriker(aimAngle, aimPower > 0.15 ? aimPower : 0.65);
+      });
+
+      document.querySelectorAll('.cam-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const preset = btn.dataset.cam;
+          if (!camPresets[preset]) return;
+          camRadius = camPresets[preset].radius;
+          camPitch = camPresets[preset].pitch;
+          updateCamera();
+        });
+      });
+
+      document.getElementById('btn-rotate-board').addEventListener('click', () => {
+        targetBoardRotY += Math.PI / 2;
+        showToast('Rotated board 90°');
+      });
+
+      document.getElementById('btn-fine-aim').addEventListener('click', (e) => {
+        fineAim = !fineAim;
+        e.currentTarget.classList.toggle('bg-sky-500/30', fineAim);
+        showToast(fineAim ? 'Fine Aim ON' : 'Standard Aim');
+      });
+
+      // =========================================================================
+      // 8. UI RENDERING, MODALS & RESIZE
+      // =========================================================================
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast-msg');
+        el.textContent = msg;
+        el.classList.remove('opacity-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('opacity-0'), 1800);
+      }
+
+      function renderHUD() {
+        const grid = document.getElementById('players-grid');
+        grid.innerHTML = '';
+        VoiceCall.players.forEach((p, idx) => {
+          const active = idx === turnIndex;
+          const card = document.createElement('div');
+          card.className = `rounded-xl px-2 py-1 border flex items-center gap-1.5 min-w-0 ${
+            p.team === 1 ? 'bg-emerald-950/55 border-emerald-400/30' : 'bg-sky-950/55 border-sky-400/30'
+          } ${active ? 'active-speaker' : ''}`;
+          card.innerHTML = `
+            <span class="text-base shrink-0">${p.avatar}</span>
+            <div class="min-w-0 leading-tight">
+              <div class="text-[10px] font-bold text-white truncate">${p.name}</div>
+              <div class="text-[9px] text-amber-200">T${p.team} • ${p.coins}c</div>
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+
+        const cur = VoiceCall.players[turnIndex];
+        document.getElementById('turn-text').textContent = `Team ${cur.team} • ${cur.name}'s Turn`;
+        const queenMap = {
+          center: 'Queen: Center',
+          pending: `Queen: Pending Cover (T${queenPocketedByTeam})`,
+          covered: `Queen: Covered (T${queenPocketedByTeam})`,
+          pocketed: 'Queen: Pocketed'
+        };
+        document.getElementById('queen-banner').textContent = queenMap[queenState];
+        document.getElementById('room-badge').textContent = `#${profile.roomCode}`;
+
+        const modeLabels = {
+          '4p-teams': '4P Teams • Primordial Sun 3D',
+          '2p-duel': '2P Duel • Primordial Sun 3D',
+          'ai-practice': 'AI Practice • Primordial Sun 3D',
+          'local-pass': 'Local Pass • Primordial Sun 3D'
+        };
+        document.getElementById('mode-subtitle').textContent = modeLabels[mode] || mode;
+      }
+
+      function renderHub() {
+        const tgUser = tgApp && tgApp.initDataUnsafe && tgApp.initDataUnsafe.user;
+        document.getElementById('tg-user-name').textContent = tgUser
+          ? `${tgUser.first_name} (@${tgUser.username || 'tg'})`
+          : 'Rohit (Guest)';
+        if (tgUser) document.getElementById('tg-badge').classList.remove('hidden');
+
+        const lvl = Math.floor(profile.xp / 300) + 1;
+        document.getElementById('tg-xp-line').textContent = `Level ${lvl} • ${profile.xp.toLocaleString()} XP`;
+
+        const lb = document.getElementById('leaderboard-list');
+        lb.innerHTML = profile.leaderboard
+          .map(r => `<div class="flex justify-between px-3 py-1.5 rounded-xl bg-white/5"><span>#${r.rank} ${r.name}</span><span class="text-amber-300 font-bold">${r.xp} XP</span></div>`)
+          .join('');
+
+        const hist = document.getElementById('history-list');
+        hist.innerHTML = profile.history
+          .map(h => `<div class="flex justify-between px-3 py-1.5 rounded-xl bg-white/5"><span><strong class="${h.result === 'Win' ? 'text-emerald-300' : 'text-rose-300'}">${h.result}</strong> • ${h.detail}</span><span class="text-slate-400">${h.time}</span></div>`)
+          .join('');
+      }
+
+      document.getElementById('btn-mic').addEventListener('click', () => VoiceCall.toggleMic());
+      document.getElementById('btn-deafen').addEventListener('click', () => VoiceCall.toggleDeafen());
+      document.getElementById('btn-test-mic').addEventListener('click', () => VoiceCall.toggleMicTest());
+
+      document.getElementById('btn-sound').addEventListener('click', (e) => {
+        const muted = AudioEngine.toggleMute();
+        e.currentTarget.textContent = muted ? '🔇' : '🔊';
+      });
+
+      document.getElementById('btn-lobby').addEventListener('click', () => {
+        document.getElementById('input-room').value = profile.roomCode;
+        document.getElementById('modal-lobby').classList.remove('hidden');
+      });
+
+      document.getElementById('btn-hub').addEventListener('click', () => {
+        renderHub();
+        document.getElementById('modal-hub').classList.remove('hidden');
+      });
+
+      document.querySelectorAll('[data-close]').forEach(btn => {
+        btn.addEventListener('click', () => document.getElementById(btn.dataset.close).classList.add('hidden'));
+      });
+
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          mode = btn.dataset.mode;
+          profile.mode = mode;
+          saveProfile();
+          document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('border-amber-400/50', 'bg-amber-500/20'));
+          btn.classList.add('border-amber-400/50', 'bg-amber-500/20');
+          rackBoard();
+          document.getElementById('modal-lobby').classList.add('hidden');
+          showToast(`Switched to ${mode}`);
+          scheduleBotIfNeeded();
+        });
+      });
+
+      document.getElementById('btn-create-room').addEventListener('click', () => {
+        const code = (document.getElementById('input-room').value || '7419').trim().toUpperCase();
+        profile.roomCode = code;
+        saveProfile();
+        renderHUD();
+        document.getElementById('modal-lobby').classList.add('hidden');
+        showToast(`Joined Room #${code}`);
+      });
+
+      document.getElementById('btn-invite-tg').addEventListener('click', () => {
+        const link = `https://t.me/share/url?url=${encodeURIComponent(location.href)}&text=${encodeURIComponent(`Join SUN CARROM Room #${profile.roomCode}!`)}`;
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = link;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('Invite link copied!');
+        } catch (_) {
+          showToast('Share link ready');
+        }
+      });
+
+      const doRematch = () => {
+        document.getElementById('modal-win').classList.add('hidden');
+        turnIndex = 0;
+        rackBoard();
+        showToast('New match started');
+      };
+      document.getElementById('btn-rematch').addEventListener('click', doRematch);
+      document.getElementById('btn-win-rematch').addEventListener('click', doRematch);
+
+      function resize() {
+        const w = wrap.clientWidth;
+        const h = wrap.clientHeight;
+        if (w <= 0 || h <= 0) return;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+      window.addEventListener('resize', resize);
+
+      // =========================================================================
+      // 9. MAIN 60 FPS LOOP
+      // =========================================================================
+      let lastTime = performance.now();
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.033, (now - lastTime) / 1000);
+        lastTime = now;
+
+        boardGroup.rotation.y += (targetBoardRotY - boardGroup.rotation.y) * Math.min(1, dt * 8);
+
+        if (turnSettling) {
+          stepPhysics(dt);
+          if (!anyMoving()) {
+            resolveTurn();
+          }
+        } else {
+          computeAimPreview();
+        }
+
+        VoiceCall.updateWaveform(turnIndex);
+        renderer.render(scene, camera);
+      }
+
+      rackBoard();
+      resize();
+      updateCamera();
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
