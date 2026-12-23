@@ -653,8 +653,44 @@
           }
         }
 
+        function setRoomPlayers(roomPlayers) {
+          const members = Array.isArray(roomPlayers) ? roomPlayers : [];
+          const avatars = ['🧑', '👩', '🧔', '👨'];
+
+          for (let seat = 0; seat < 4; seat++) {
+            const member = members.find(p => Number(p.seat) === seat);
+            const team = seat % 2 === 0 ? 1 : 2;
+            const coins = players[seat] ? players[seat].coins : 0;
+
+            players[seat] = member ? {
+              id: member.id,
+              name: String(member.name || `Player ${seat + 1}`).slice(0, 24),
+              team: Number(member.team) || team,
+              color: team === 1 ? 'white' : 'black',
+              isAI: false,
+              avatar: avatars[seat],
+              coins,
+              speaking: false,
+              ready: Boolean(member.ready),
+              empty: false
+            } : {
+              id: `empty-${seat}`,
+              name: 'Waiting for player',
+              team,
+              color: team === 1 ? 'white' : 'black',
+              isAI: false,
+              avatar: '＋',
+              coins,
+              speaking: false,
+              ready: false,
+              empty: true
+            };
+          }
+        }
+
         return {
           players,
+          setRoomPlayers,
           getMicOn: () => micOn,
           getDeafened: () => deafened,
           toggleMic() {
@@ -1509,11 +1545,16 @@
           card.className = `rounded-xl px-2 py-1 border flex items-center gap-1.5 min-w-0 ${
             p.team === 1 ? 'bg-emerald-950/55 border-emerald-400/30' : 'bg-sky-950/55 border-sky-400/30'
           } ${active ? 'active-speaker' : ''}`;
+          const safeName = String(p.name || 'Player').replace(/[&<>"']/g, ch => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;',
+            '"': '&quot;', "'": '&#39;'
+          })[ch]);
+
           card.innerHTML = `
             <span class="text-base shrink-0">${p.avatar}</span>
             <div class="min-w-0 leading-tight">
-              <div class="text-[10px] font-bold text-white truncate">${p.name}</div>
-              <div class="text-[9px] text-amber-200">T${p.team} • ${p.coins}c</div>
+              <div class="text-[10px] font-bold ${p.empty ? 'text-slate-400' : 'text-white'} truncate">${safeName}</div>
+              <div class="text-[9px] text-amber-200">T${p.team} • ${p.coins}c ${p.empty ? '• Empty' : (p.ready ? '• Ready' : '')}</div>
             </div>
           `;
           grid.appendChild(card);
@@ -1622,6 +1663,29 @@
       }
 
       let carromRoom = null;
+      let carromRoomPoll = null;
+
+      async function refreshCarromRoom() {
+        if (!carromRoom) return;
+
+        try {
+          const result = await carromApi('state', {
+            roomCode: carromRoom.code
+          });
+
+          carromRoom = result.room;
+          VoiceCall.setRoomPlayers(carromRoom.players);
+          renderHUD();
+        } catch (error) {
+          console.warn('Carrom room refresh failed:', error);
+        }
+      }
+
+      function startCarromRoomPolling() {
+        if (carromRoomPoll) clearInterval(carromRoomPoll);
+        refreshCarromRoom();
+        carromRoomPoll = setInterval(refreshCarromRoom, 3000);
+      }
 
       document.getElementById('btn-create-room').addEventListener('click', async () => {
         if (mode !== '4p-teams') {
@@ -1651,7 +1715,9 @@
           profile.roomCode = result.room.code;
           document.getElementById('input-room').value = result.room.code;
           saveProfile();
+          VoiceCall.setRoomPlayers(carromRoom.players);
           renderHUD();
+          startCarromRoomPolling();
           document.getElementById('modal-lobby').classList.add('hidden');
 
           showToast(
