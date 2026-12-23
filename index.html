@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SUN Carrom — Four Player Room</title>
+<style>
+:root{--navy:#102b46;--blue:#1b4c72;--gold:#f4c66a;--red:#bd5156;--green:#43ce83;--ink:#f7f5ef}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 35%,#27618a,#0b1c30 75%);color:var(--ink);font:14px system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select{font:inherit}button{border:1px solid #6b91ae;background:linear-gradient(#37678c,#183c5c);color:white;border-radius:12px;padding:9px 12px;font-weight:800;box-shadow:inset 0 1px #ffffff30,0 3px 8px #0005}
+button:active{transform:translateY(1px)}button.gold{background:linear-gradient(#ffdc83,#b87924);color:#38220a;border-color:#ffe29a}
+#app{max-width:650px;min-height:100dvh;margin:auto;display:flex;flex-direction:column;background:linear-gradient(180deg,#173b5b99,#0c2037aa)}
+header{height:58px;display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-bottom:1px solid #8cb4d055;background:#0a1b2dbb}
+.brand{font-weight:1000;letter-spacing:1.4px;color:#ffda85;font-size:17px}.sub{font-size:10px;color:#b8cad8}
+.iconbtn{width:42px;height:40px;font-size:19px;padding:5px}
+.matchhead{text-align:center;padding:8px 10px 4px;font-weight:1000;font-size:20px;letter-spacing:.5px}.prize{font-size:13px;color:#ffd46f;font-weight:900}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:4px 12px}
+.team{border:1px solid #72a4c7;border-radius:13px;padding:7px 8px;background:linear-gradient(120deg,#235b7a,#142d48);box-shadow:inset 0 1px #ffffff35;min-width:0}
+.team.red{background:linear-gradient(120deg,#7e353e,#382235);border-color:#d5797e}
+.teamtitle{font-size:10px;color:#f4cf7d;font-weight:900;text-transform:uppercase;letter-spacing:1px}
+.playerline{display:flex;align-items:center;gap:7px}.avatar{width:43px;height:43px;border-radius:12px;background:linear-gradient(135deg,#e5b87b,#68462e);border:2px solid #e9c578;display:grid;place-items:center;font-size:23px;flex:none;box-shadow:0 0 10px #f4c66a66}.red .avatar{border-color:#f08b8e}
+.pname{font-weight:900;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pieces{font-size:11px;color:#d4e1e9;margin-top:2px}
+.turnrow{display:flex;justify-content:center;align-items:center;gap:9px;padding:5px}.timer{border:4px solid #e9c56e;border-radius:50%;width:48px;height:48px;display:grid;place-items:center;font-size:17px;font-weight:1000;background:#173c5d;box-shadow:0 0 0 3px #74a7c7}
+.turntag{background:#28764e;border:1px solid #74e4a4;border-radius:20px;padding:5px 12px;font-weight:900;font-size:12px}
+.status{text-align:center;color:#e0e7ed;font-size:11px;padding:0 8px 5px}
+.boardwrap{padding:4px 5px 0;position:relative}
+.boardframe{position:relative;aspect-ratio:1/1.01;border-radius:24px;padding:10px;background:linear-gradient(145deg,#ffe2a0 0%,#9b5727 13%,#e0a65b 28%,#75401e 52%,#e8b96c 78%,#6e391b 100%);box-shadow:0 12px 25px #000a,inset 0 0 0 3px #ffe7ad,inset 0 0 0 8px #70401e,inset 0 0 18px #3d1d0c}
+.board{height:100%;width:100%;border-radius:15px;position:relative;overflow:hidden;background:repeating-linear-gradient(4deg,#00000005 0 1px,#ffffff08 1px 3px),radial-gradient(ellipse at 48% 42%,#f1d4a4 0%,#dfb77f 48%,#c18a52 82%,#9b653b 100%);box-shadow:inset 0 0 30px #60351599,inset 0 0 0 4px #80502d,inset 0 0 0 7px #f0d2a0}
+.board:before{content:"";position:absolute;inset:10%;border:3px solid #75452899;box-shadow:inset 0 0 0 2px #f5d5a2;border-radius:3px}
+.board:after{content:"";position:absolute;inset:26%;border:2px solid #7b4a2b99;border-radius:50%;background:radial-gradient(circle,#c57c43 0 9%,transparent 10% 100%)}
+.pocket{position:absolute;width:9%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#17283a,#050d16 65%);border:4px solid #d5a05a;box-shadow:0 0 8px #543015;z-index:2}
+.p1{top:1%;left:1%}.p2{top:1%;right:1%}.p3{bottom:1%;left:1%}.p4{bottom:1%;right:1%}
+.coin{position:absolute;width:7.2%;aspect-ratio:1;border-radius:50%;z-index:3;transform:translate(-50%,-50%);border:2px solid #d9c6a3;background:radial-gradient(ellipse at 32% 22%,#ffffff 0%,#fff8e8 12%,#e8d9bc 32%,#b6a58a 67%,#75654f 88%,#403326 100%);box-shadow:0 5px 5px #3d2416aa,0 1px 1px #fff8,inset 0 2px 3px #fff,inset 0 -4px 5px #51402f;}
+.coin.black{background:radial-gradient(ellipse at 30% 20%,#e4e7e9 0%,#9da4aa 10%,#555e66 34%,#252c33 68%,#080d12 100%);border:2px solid #8d969d;box-shadow:0 5px 6px #17191dcc,inset 0 2px 3px #fff9,inset 0 -4px 5px #05080c}.coin.redcoin{background:radial-gradient(ellipse at 30% 20%,#ffe0d4 0%,#ff9b8a 13%,#df4b48 42%,#a91f2b 76%,#57101a 100%);border:2px solid #ffc0a8;box-shadow:0 5px 6px #4a1118cc,inset 0 2px 3px #fff,inset 0 -4px 5px #650b13}
+.striker{width:10.5%;border:3px solid #ffe2a0;background:radial-gradient(ellipse at 28% 18%,#fff9d8 0%,#ffe18b 13%,#d99a38 35%,#a76a22 49%,#2f6686 54%,#163c5e 77%,#081c31 100%);box-shadow:0 7px 9px #08111dcc,0 0 14px #ffe28a99,inset 0 3px 4px #fff,inset 0 -5px 6px #071827}
+.coin:before{content:"";position:absolute;inset:10%;border-radius:50%;border:1px solid #ffffff70;box-shadow:inset 0 1px 2px #ffffff88,inset 0 -2px 3px #0005;pointer-events:none}.coin:after{content:"";position:absolute;width:28%;height:13%;left:17%;top:13%;border-radius:50%;background:#ffffff9c;filter:blur(1px);transform:rotate(-35deg);pointer-events:none}.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 18px 5px}.control label{display:flex;justify-content:space-between;color:#d9e5ec;font-size:11px;font-weight:900;margin-bottom:5px}
+input[type=range]{width:100%;accent-color:#ffd36c}
+.tip{text-align:center;color:#ffdf91;font-weight:1000;letter-spacing:.5px;padding:8px 4px 10px}
+.actionbar{display:flex;gap:7px;padding:6px 12px 12px;align-items:center}.actionbar button{flex:1;font-size:11px;padding:9px 4px}.quick{display:flex;gap:6px;align-items:center;justify-content:center;border-top:1px solid #8cb4d044;padding:9px}
+#invite,#chatbox{position:fixed;inset:0;background:#06111de8;display:none;place-items:center;padding:16px;z-index:10}
+.dialog{width:min(440px,100%);background:#142b41;border:1px solid #6f9cbb;border-radius:18px;padding:18px;box-shadow:0 15px 50px #000a}
+.dialog h2{margin:0 0 6px;color:#ffdb8c}.muted{color:#b8c9d6;font-size:12px;line-height:1.5}
+.link{background:#091a2a;border:1px solid #496b86;padding:10px;border-radius:9px;overflow-wrap:anywhere;font-size:12px;margin:12px 0}
+.row{display:flex;gap:8px;margin-top:10px}.row button{flex:1}.close{float:right}
+#messages{height:210px;overflow:auto;background:#091a2a;border-radius:10px;padding:9px;margin:10px 0;font-size:13px}
+#chatinput{width:100%;padding:11px;border-radius:9px;border:1px solid #587b98;background:#081827;color:white}
+@media(min-width:600px){.boardwrap{padding-left:12px;padding-right:12px}.teams{padding-left:25px;padding-right:25px}.avatar{width:50px;height:50px}}
+</style>
+</head>
+<body><main id="app">
+<header><button class="iconbtn" onclick="alert('Settings are coming in the online build')">⚙</button><div style="text-align:center"><div class="brand">☀ SUN CARROM</div><div class="sub">THE LAST SUN · MULTIPLAYER</div></div><div style="display:flex;gap:6px"><button class="iconbtn" onclick="openChat()">💬</button><button class="iconbtn" id="mic" onclick="toggleMic()">🎙</button></div></header>
+<div class="matchhead">4-PLAYER MATCH<div class="prize">ROOM <span id="roomcode">SUN-4821</span> · FRIENDS MATCH</div></div>
+<section class="teams">
+<div class="team" id="team1"><div class="teamtitle">TEAM 1 · YOU</div><div class="playerline"><div class="avatar">😎</div><div style="min-width:0"><div class="pname" id="p0">PLAYER 1</div><div class="pieces" id="s0">⚪ ⚪ ⚪ ⚫</div></div></div></div>
+<div class="team red" id="team2"><div class="teamtitle">TEAM 2</div><div class="playerline"><div class="avatar">👩</div><div style="min-width:0"><div class="pname" id="p1">PLAYER 2</div><div class="pieces" id="s1">⚫ ⚫ ⚪ ⚪</div></div></div></div>
+<div class="team"><div class="teamtitle">TEAM 1</div><div class="playerline"><div class="avatar">🧑</div><div style="min-width:0"><div class="pname" id="p2">PLAYER 3</div><div class="pieces">Waiting / invited</div></div></div></div>
+<div class="team red"><div class="teamtitle">TEAM 2</div><div class="playerline"><div class="avatar">🧔</div><div style="min-width:0"><div class="pname" id="p3">PLAYER 4</div><div class="pieces">Waiting / invited</div></div></div></div>
+</section>
+<div class="turnrow"><div class="turntag" id="turn">YOUR TURN</div><div class="timer" id="timer">12s</div><div class="turntag" style="background:#234765;border-color:#78a7c5" id="mode">2 VS 2</div></div>
+<div class="status" id="status">White: 0/9 &nbsp; | &nbsp; Black: 0/9 &nbsp; | &nbsp; Queen: Red (cover needed)</div>
+<section class="boardwrap"><div class="boardframe"><div class="board" id="board">
+<div class="pocket p1"></div><div class="pocket p2"></div><div class="pocket p3"></div><div class="pocket p4"></div>
+</div></div></section>
+<section class="controls"><div class="control"><label>POWER <span id="powervalue">65%</span></label><input id="power" type="range" min="10" max="100" value="65"></div><div class="control"><label>STRIKER POSITION <span id="posvalue">50%</span></label><input id="position" type="range" min="15" max="85" value="50"></div></section>
+<div class="tip" id="tip">DRAG TO AIM · RELEASE TO SHOOT</div>
+<div class="actionbar"><button onclick="openInvite()">🔗 INVITE 3 FRIENDS</button><button onclick="openChat()">💬 QUICK CHAT</button><button onclick="toggleMic()">🎙 VOICE</button><button class="gold" onclick="newShot()">STRIKE ➤</button></div>
+<div class="quick"><span>😂</span><span>👍</span><span>👏</span><span>🔥</span><span style="margin-left:auto;color:#79e49e;font-size:11px">● ROOM READY (DEMO)</span></div>
+</main>
+<div id="invite"><div class="dialog"><button class="close" onclick="closeInvite()">✕</button><h2>Invite your team ☀</h2><p class="muted">Share this room link with three friends. In the connected bot version, each friend will join this same room and take one of the open seats.</p><div class="link" id="inviteurl"></div><div class="muted" id="seats">1 of 4 seats filled · 3 invitations available</div><div class="row"><button class="gold" onclick="copyInvite()">COPY INVITE LINK</button><button onclick="shareInvite()">SHARE</button></div><p class="muted">Demo note: this prototype creates a room invitation URL. Joining from another device becomes live after the Cloudflare room service and bot /start handler are connected.</p></div></div>
+<div id="chatbox"><div class="dialog"><button class="close" onclick="closeChat()">✕</button><h2>Room chat 💬</h2><div id="messages"><div><b>SUN BOT:</b> Welcome to the room! Invite your friends.</div></div><input id="chatinput" placeholder="Type a message…" onkeydown="if(event.key==='Enter')sendMsg()"><div class="row"><button class="gold" onclick="sendMsg()">SEND</button><button onclick="closeChat()">CLOSE</button></div><p class="muted">Messages are local demo messages until the live room WebSocket is connected.</p></div></div>
+<script>
+const params=new URLSearchParams(location.search);let room=params.get('room')||('SUN-'+Math.floor(1000+Math.random()*9000));document.querySelector('#roomcode').textContent=room;
+let mode=params.get('mode')||'team';document.querySelector('#mode').textContent=mode==='ffa'?'FREE FOR ALL':'2 VS 2';
+const bot='https://t.me/SunAnonymousChatBot';let invite=bot+'?start=carrom_'+encodeURIComponent(room+'_'+mode);
+document.querySelector('#inviteurl').textContent=invite;
+function openInvite(){document.querySelector('#invite').style.display='grid'}function closeInvite(){document.querySelector('#invite').style.display='none'}
+function openChat(){document.querySelector('#chatbox').style.display='grid'}function closeChat(){document.querySelector('#chatbox').style.display='none'}
+function copyInvite(){if(navigator.clipboard)navigator.clipboard.writeText(invite).then(()=>alert('Invite link copied')).catch(()=>prompt('Copy invite link',invite));else prompt('Copy invite link',invite)}
+function shareInvite(){if(navigator.share)navigator.share({title:'Join my SUN Carrom room',text:'Play 4-player carrom with me!',url:invite});else copyInvite()}
+function sendMsg(){let i=document.querySelector('#chatinput');if(!i.value.trim())return;let d=document.createElement('div');d.textContent='YOU: '+i.value;document.querySelector('#messages').append(d);i.value='';document.querySelector('#messages').scrollTop=9999}
+let muted=false;function toggleMic(){muted=!muted;document.querySelector('#mic').textContent=muted?'🔇':'🎙';document.querySelector('#tip').textContent=muted?'MIC MUTED · VOICE SERVICE NOT CONNECTED':'VOICE CONTROL · LIVE AUDIO NEEDS WEBRTC SERVER'}
+const board=document.querySelector('#board');const spots=[[50,50,'redcoin'],[50,42,''],[50,58,'black'],[42,50,''],[58,50,'black'],[37,37,'black'],[63,37,''],[37,63,''],[63,63,'black'],[50,30,''],[30,50,'black'],[70,50,''],[50,70,'black'],[25,35,''],[75,65,'black'],[35,75,''],[65,25,'']];
+spots.forEach((s,i)=>{let el=document.createElement('div');el.className='coin '+s[2];el.style.left=s[0]+'%';el.style.top=s[1]+'%';el.dataset.x=s[0];el.dataset.y=s[1];board.append(el)});
+let striker=document.createElement('div');striker.className='coin striker';striker.style.left='50%';striker.style.top='88%';board.append(striker);
+document.querySelector('#position').oninput=e=>{striker.style.left=e.target.value+'%';document.querySelector('#posvalue').textContent=e.target.value+'%'};
+document.querySelector('#power').oninput=e=>document.querySelector('#powervalue').textContent=e.target.value+'%';
+let shots=0;function newShot(){shots++;let p=Number(document.querySelector('#power').value),pos=Number(document.querySelector('#position').value);striker.animate([{transform:'translate(-50%,-50%) scale(1)'},{transform:`translate(calc(-50% + ${(pos-50)*.35}px),calc(-50% - ${p*.65}px)) scale(.88)`},{transform:'translate(-50%,-50%) scale(1)'}],{duration:550,easing:'ease-out'});document.querySelector('#tip').textContent='SHOT '+shots+' · POWER '+p+'% · DEMO ANIMATION';document.querySelector('#timer').textContent='12s';setTimeout(()=>document.querySelector('#tip').textContent='DRAG TO AIM · RELEASE TO SHOOT',1600)}
+// Show invite on demand; the room identifier is stable in the URL for sharing.
+</script></body></html>
