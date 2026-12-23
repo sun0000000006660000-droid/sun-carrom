@@ -241,6 +241,13 @@
         <div class="flex items-center gap-2">
           <input id="input-room" type="text" maxlength="10" value="" class="flex-1 px-3 py-2 rounded-xl bg-slate-900/90 border border-white/15 text-sm font-mono text-amber-200 outline-none" placeholder="Room Code" />
           <button id="btn-create-room" class="px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs">Join / Create</button>
+        <div id="room-actions" class="hidden flex flex-col gap-2">
+          <div id="room-status" class="text-xs text-center text-amber-200">Waiting for four players...</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-room-ready" class="py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">Ready</button>
+            <button id="btn-room-start" class="py-2.5 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs">Start Match</button>
+          </div>
+        </div>
         </div>
       </div>
     </div>
@@ -1291,22 +1298,7 @@
         }
       }
 
-      function shootStriker(angle, power) {
-        if (!striker || striker.pocketed || anyMoving() || turnSettling || matchOver) return;
-        const speed = Math.max(4.5, Math.min(22, power * 22));
-        striker.vx = Math.cos(angle) * speed;
-        striker.vz = Math.sin(angle) * speed;
-        AudioEngine.playStrike(power);
-        AudioEngine.haptic(Math.round(14 + power * 34));
-        aimLine.visible = false;
-        targetLine.visible = false;
-        hitRing.visible = false;
-        aimPower = 0;
-        document.getElementById('power-fill').style.width = '0%';
-        turnSettling = true;
-      }
-
-      function resolveTurn() {
+            async function resolveTurn() {
         const currentPlayer = VoiceCall.players[turnIndex];
         const team = currentPlayer.team;
         let scoredOwn = false;
@@ -1385,6 +1377,7 @@
           document.getElementById('win-subtitle').textContent = `Score ${team1Coins} - ${team2Coins} • +${winnerTeam === 1 ? 150 : 40} XP`;
           document.getElementById('modal-win').classList.remove('hidden');
           renderHUD();
+          await publishOnlineSnapshot();
           return;
         }
 
@@ -1394,311 +1387,200 @@
         }
 
         renderHUD();
-        scheduleBotIfNeeded();
-      }
-
-      function scheduleBotIfNeeded() {
-        const p = VoiceCall.players[turnIndex];
-        const isBot = mode === 'ai-practice' && p.isAI;
-        if (!isBot || matchOver) return;
-
-        setTimeout(() => {
-          if (matchOver || anyMoving() || turnSettling) return;
-          const targets = bodies.filter(b => !b.pocketed && b.type !== 'striker');
-          if (!targets.length) return;
-          const pick = targets[Math.floor(Math.random() * targets.length)];
-          const sx = (Math.random() - 0.5) * 3.8;
-          striker.x = sx;
-          striker.z = BASELINE_Y;
-          striker.mesh.position.set(sx, 0.078, BASELINE_Y);
-          striker.contactShadow.position.set(sx, 0.008, BASELINE_Y);
-          const angle = Math.atan2(pick.z - striker.z, pick.x - striker.x) + (Math.random() - 0.5) * 0.09;
-          shootStriker(angle, 0.58 + Math.random() * 0.32);
-        }, 950);
-      }
-
-      // =========================================================================
-      // 7. INPUT HANDLING (POINTER, TOUCH, SLIDERS, CAMERA)
-      // =========================================================================
-      let lastPointer = { x: 0, y: 0 };
-
-      canvas.addEventListener('pointerdown', (e) => {
-        lastPointer = { x: e.clientX, y: e.clientY };
-        const p = VoiceCall.players[turnIndex];
-        const humanTurn = !(mode === 'ai-practice' && p.isAI);
-
-        if (e.button === 2 || !humanTurn || anyMoving() || turnSettling || matchOver) {
-          dragMode = 'orbit';
-          return;
-        }
-
-        const hit = getBoardPoint(e.clientX, e.clientY);
-        if (hit && Math.hypot(hit.x - striker.x, hit.z - striker.z) < STRIKER_RADIUS * 2.4) {
-          dragMode = 'aim';
+        if (carromRoom && carromRoom.status === 'playing') {
+          await publishOnlineSnapshot();
         } else {
-          dragMode = 'orbit';
-        }
-      });
-
-      window.addEventListener('pointermove', (e) => {
-        if (!dragMode) return;
-        const dx = e.clientX - lastPointer.x;
-        const dy = e.clientY - lastPointer.y;
-        lastPointer = { x: e.clientX, y: e.clientY };
-
-        if (dragMode === 'orbit') {
-          camYaw -= dx * 0.008;
-          camPitch += dy * 0.006;
-          updateCamera();
-        } else if (dragMode === 'aim' && striker) {
-          const pt = getBoardPoint(e.clientX, e.clientY);
-          if (!pt) return;
-          const vx = striker.x - pt.x;
-          const vz = striker.z - pt.z;
-          const dist = Math.hypot(vx, vz);
-          if (dist > 0.12) {
-            aimAngle = Math.atan2(vz, vx);
-            aimPower = Math.min(1, dist / 3.2);
-            document.getElementById('power-fill').style.width = `${Math.round(aimPower * 100)}%`;
-            computeAimPreview();
-          }
-        }
-      });
-
-      window.addEventListener('pointerup', () => {
-        if (dragMode === 'aim' && aimPower > 0.08) {
-          shootStriker(aimAngle, aimPower);
-        }
-        dragMode = null;
-      });
-
-      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-
-      canvas.addEventListener('wheel', (e) => {
-        e.preventDefault();
-        camRadius = Math.max(8.5, Math.min(19, camRadius + e.deltaY * 0.008));
-        updateCamera();
-      }, { passive: false });
-
-      document.getElementById('slider-pos').addEventListener('input', (e) => {
-        if (!striker || anyMoving() || turnSettling) return;
-        const norm = parseFloat(e.target.value);
-        striker.x = norm * (BOARD_HALF - 1.35);
-        striker.z = BASELINE_Y;
-        striker.mesh.position.set(striker.x, 0.078, striker.z);
-        striker.contactShadow.position.set(striker.x, 0.008, striker.z);
-        computeAimPreview();
-      });
-
-      const aimStep = () => (fineAim ? 0.018 : 0.055);
-      document.getElementById('btn-aim-left').addEventListener('click', () => {
-        aimAngle -= aimStep();
-        computeAimPreview();
-      });
-      document.getElementById('btn-aim-right').addEventListener('click', () => {
-        aimAngle += aimStep();
-        computeAimPreview();
-      });
-      document.getElementById('btn-shoot-assist').addEventListener('click', () => {
-        shootStriker(aimAngle, aimPower > 0.15 ? aimPower : 0.65);
-      });
-
-      document.querySelectorAll('.cam-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const preset = btn.dataset.cam;
-          if (!camPresets[preset]) return;
-          camRadius = camPresets[preset].radius;
-          camPitch = camPresets[preset].pitch;
-          updateCamera();
-        });
-      });
-
-      document.getElementById('btn-rotate-board').addEventListener('click', () => {
-        targetBoardRotY += Math.PI / 2;
-        showToast('Rotated board 90°');
-      });
-
-      document.getElementById('btn-fine-aim').addEventListener('click', (e) => {
-        fineAim = !fineAim;
-        e.currentTarget.classList.toggle('bg-sky-500/30', fineAim);
-        showToast(fineAim ? 'Fine Aim ON' : 'Standard Aim');
-      });
-
-      // =========================================================================
-      // 8. UI RENDERING, MODALS & RESIZE
-      // =========================================================================
-      let toastTimer = null;
-      function showToast(msg) {
-        const el = document.getElementById('toast-msg');
-        el.textContent = msg;
-        el.classList.remove('opacity-0');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.add('opacity-0'), 1800);
-      }
-
-      function renderHUD() {
-        const grid = document.getElementById('players-grid');
-        grid.innerHTML = '';
-        VoiceCall.players.forEach((p, idx) => {
-          const active = idx === turnIndex;
-          const card = document.createElement('div');
-          card.className = `rounded-xl px-2 py-1 border flex items-center gap-1.5 min-w-0 ${
-            p.team === 1 ? 'bg-emerald-950/55 border-emerald-400/30' : 'bg-sky-950/55 border-sky-400/30'
-          } ${active ? 'active-speaker' : ''}`;
-          const safeName = String(p.name || 'Player').replace(/[&<>"']/g, ch => ({
-            '&': '&amp;', '<': '&lt;', '>': '&gt;',
-            '"': '&quot;', "'": '&#39;'
-          })[ch]);
-
-          card.innerHTML = `
-            <span class="text-base shrink-0">${p.avatar}</span>
-            <div class="min-w-0 leading-tight">
-              <div class="text-[10px] font-bold ${p.empty ? 'text-slate-400' : 'text-white'} truncate">${safeName}</div>
-              <div class="text-[9px] text-amber-200">T${p.team} • ${p.coins}c ${p.empty ? '• Empty' : (p.ready ? '• Ready' : '')}</div>
-            </div>
-          `;
-          grid.appendChild(card);
-        });
-
-        const cur = VoiceCall.players[turnIndex];
-        document.getElementById('turn-text').textContent = `Team ${cur.team} • ${cur.name}'s Turn`;
-        const queenMap = {
-          center: 'Queen: Center',
-          pending: `Queen: Pending Cover (T${queenPocketedByTeam})`,
-          covered: `Queen: Covered (T${queenPocketedByTeam})`,
-          pocketed: 'Queen: Pocketed'
-        };
-        document.getElementById('queen-banner').textContent = queenMap[queenState];
-        document.getElementById('room-badge').textContent = `#${profile.roomCode}`;
-
-        const modeLabels = {
-          '4p-teams': '4P Teams • Primordial Sun 3D',
-          '2p-duel': '2P Duel • Primordial Sun 3D',
-          'ai-practice': 'AI Practice • Primordial Sun 3D',
-          'local-pass': 'Local Pass • Primordial Sun 3D'
-        };
-        document.getElementById('mode-subtitle').textContent = modeLabels[mode] || mode;
-      }
-
-      function renderHub() {
-        const tgUser = tgApp && tgApp.initDataUnsafe && tgApp.initDataUnsafe.user;
-        document.getElementById('tg-user-name').textContent = tgUser
-          ? `${tgUser.first_name} (@${tgUser.username || 'tg'})`
-          : 'Rohit (Guest)';
-        if (tgUser) document.getElementById('tg-badge').classList.remove('hidden');
-
-        const lvl = Math.floor(profile.xp / 300) + 1;
-        document.getElementById('tg-xp-line').textContent = `Level ${lvl} • ${profile.xp.toLocaleString()} XP`;
-
-        const lb = document.getElementById('leaderboard-list');
-        lb.innerHTML = profile.leaderboard
-          .map(r => `<div class="flex justify-between px-3 py-1.5 rounded-xl bg-white/5"><span>#${r.rank} ${r.name}</span><span class="text-amber-300 font-bold">${r.xp} XP</span></div>`)
-          .join('');
-
-        const hist = document.getElementById('history-list');
-        hist.innerHTML = profile.history
-          .map(h => `<div class="flex justify-between px-3 py-1.5 rounded-xl bg-white/5"><span><strong class="${h.result === 'Win' ? 'text-emerald-300' : 'text-rose-300'}">${h.result}</strong> • ${h.detail}</span><span class="text-slate-400">${h.time}</span></div>`)
-          .join('');
-      }
-
-      document.getElementById('btn-mic').addEventListener('click', () => VoiceCall.toggleMic());
-      document.getElementById('btn-deafen').addEventListener('click', () => VoiceCall.toggleDeafen());
-      document.getElementById('btn-test-mic').addEventListener('click', () => VoiceCall.toggleMicTest());
-
-      document.getElementById('btn-sound').addEventListener('click', (e) => {
-        const muted = AudioEngine.toggleMute();
-        e.currentTarget.textContent = muted ? '🔇' : '🔊';
-      });
-
-      const invitedRoomCode = new URLSearchParams(location.search).get('room');
-      const validInvitedRoom = invitedRoomCode && /^[A-F0-9]{10}$/i.test(invitedRoomCode)
-        ? invitedRoomCode.toUpperCase()
-        : '';
-
-      document.getElementById('btn-lobby').addEventListener('click', () => {
-        document.getElementById('input-room').value = validInvitedRoom;
-        document.getElementById('modal-lobby').classList.remove('hidden');
-      });
-
-      if (validInvitedRoom) {
-        mode = '4p-teams';
-        profile.mode = mode;
-        profile.roomCode = validInvitedRoom;
-        saveProfile();
-        document.getElementById('input-room').value = validInvitedRoom;
-        document.getElementById('modal-lobby').classList.remove('hidden');
-      }
-
-      document.getElementById('btn-hub').addEventListener('click', () => {
-        renderHub();
-        document.getElementById('modal-hub').classList.remove('hidden');
-      });
-
-      document.querySelectorAll('[data-close]').forEach(btn => {
-        btn.addEventListener('click', () => document.getElementById(btn.dataset.close).classList.add('hidden'));
-      });
-
-      document.querySelectorAll('.mode-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          mode = btn.dataset.mode;
-          profile.mode = mode;
-          saveProfile();
-          document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('border-amber-400/50', 'bg-amber-500/20'));
-          btn.classList.add('border-amber-400/50', 'bg-amber-500/20');
-          rackBoard();
-          document.getElementById('modal-lobby').classList.add('hidden');
-          showToast(`Switched to ${mode}`);
           scheduleBotIfNeeded();
-        });
-      });
-
-
-      const CARROM_API = 'https://sun-anonymous-chat.sun0000000006660000.workers.dev/carrom';
-
-      async function carromApi(action, extra = {}) {
-        if (!tgApp || !tgApp.initData) {
-          throw new Error('Open SUN CARROM inside Telegram first.');
-        }
-
-        const response = await fetch(`${CARROM_API}/${action}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            initData: tgApp.initData,
-            ...extra
-          })
-        });
-
-        const result = await response.json();
-        if (!response.ok || !result.ok) {
-          throw new Error(result.error || 'Carrom server error');
-        }
-        return result;
-      }
-
-      let carromRoom = null;
-      let carromRoomPoll = null;
-
-      async function refreshCarromRoom() {
-        if (!carromRoom) return;
-
-        try {
-          const result = await carromApi('state', {
-            roomCode: carromRoom.code
-          });
-
-          carromRoom = result.room;
-          VoiceCall.setRoomPlayers(carromRoom.players);
-          renderHUD();
-        } catch (error) {
-          console.warn('Carrom room refresh failed:', error);
         }
       }
 
-      function startCarromRoomPolling() {
+
+      function shootStriker(angle, power, remote = false) {
+  if (!striker || striker.pocketed || anyMoving() || turnSettling || matchOver) return;
+
+  const online = carromRoom && carromRoom.status === 'playing';
+  const myId = String(tgApp?.initDataUnsafe?.user?.id || '');
+
+  if (online && !remote) {
+    if (shotSubmitting) return;
+
+    const owner = carromRoom.players?.[turnIndex];
+    if (!owner || String(owner.id) !== myId) {
+      showToast("It's not your team's turn.");
+      return;
+    }
+
+    shotSubmitting = true;
+
+    carromApi('shot', {
+      roomCode: carromRoom.code,
+      shot: { angle, power }
+    }).then(result => {
+      carromRoom = result.room;
+      const pending = carromRoom.pendingShot;
+
+      if (!pending) throw new Error('Server did not confirm the shot.');
+
+      activeOnlineShotSeq = pending.seq;
+      activeOnlineShooterId = myId;
+      lastAppliedShotSeq = pending.seq;
+      startLocalShot(angle, power);
+    }).catch(error => {
+      console.error('Online shot failed:', error);
+      showToast('Shot failed: ' + error.message);
+    }).finally(() => {
+      shotSubmitting = false;
+    });
+
+    return;
+  }
+
+  startLocalShot(angle, power);
+}
+
+function startLocalShot(angle, power) {
+  if (!striker || striker.pocketed || anyMoving() || turnSettling || matchOver) return;
+
+  const speed = Math.max(4.5, Math.min(22, power * 22));
+  striker.vx = Math.cos(angle) * speed;
+  striker.vz = Math.sin(angle) * speed;
+  AudioEngine.playStrike(power);
+  AudioEngine.haptic(Math.round(14 + power * 34));
+  aimLine.visible = false;
+  targetLine.visible = false;
+  hitRing.visible = false;
+  aimPower = 0;
+  document.getElementById('power-fill').style.width = '0%';
+  turnSettling = true;
+}
+
+async function publishOnlineSnapshot() {
+  if (!carromRoom || !activeOnlineShotSeq) return;
+
+  const snapshot = {
+    bodies: bodies.map(b => ({
+      type: b.type,
+      x: b.x,
+      z: b.z,
+      vx: b.vx,
+      vz: b.vz,
+      pocketed: b.pocketed
+    })),
+    players: VoiceCall.players.map(p => ({
+      id: p.id,
+      coins: p.coins
+    })),
+    turnIndex,
+    queenState,
+    queenPocketedByTeam,
+    matchOver
+  };
+
+  try {
+    const result = await carromApi('snapshot', {
+      roomCode: carromRoom.code,
+      snapshot
+    });
+
+    carromRoom = result.room;
+    applyOnlineBoard(snapshot, result.room.resolvedShotSeq);
+  } catch (error) {
+    console.error('Online board snapshot failed:', error);
+    showToast('Board sync failed: ' + error.message);
+  }
+}
+
+async function refreshCarromRoom() {
+  if (!carromRoom || roomRefreshing) return;
+  roomRefreshing = true;
+
+  try {
+    const result = await carromApi('state', {
+      roomCode: carromRoom.code
+    });
+
+    carromRoom = result.room;
+    VoiceCall.setRoomPlayers(carromRoom.players);
+    renderHUD();
+    renderRoomLobbyControls();
+
+    if (carromRoom.status === 'playing' || carromRoom.status === 'finished') {
+      if (!onlineInitialized) {
+        rackBoard();
+        onlineInitialized = true;
+        lastAppliedShotSeq = carromRoom.resolvedShotSeq || 0;
+      }
+
+      if (
+        carromRoom.board &&
+        carromRoom.resolvedShotSeq > lastAppliedBoardSeq
+      ) {
+        applyOnlineBoard(
+          carromRoom.board,
+          carromRoom.resolvedShotSeq
+        );
+        lastAppliedShotSeq = Math.max(
+          lastAppliedShotSeq,
+          carromRoom.resolvedShotSeq
+        );
+      }
+
+      const pending = carromRoom.pendingShot;
+      const myId = String(tgApp?.initDataUnsafe?.user?.id || '');
+
+      if (
+        pending &&
+        pending.seq > lastAppliedShotSeq &&
+        String(pending.playerId) !== myId &&
+        !turnSettling &&
+        !onlineFrozen
+      ) {
+        lastAppliedShotSeq = pending.seq;
+        activeOnlineShotSeq = pending.seq;
+        activeOnlineShooterId = String(pending.playerId);
+        shootStriker(pending.angle, pending.power, true);
+      }
+
+      document.getElementById('modal-lobby').classList.add('hidden');
+    }
+  } catch (error) {
+    console.warn('Carrom room refresh failed:', error);
+  } finally {
+    roomRefreshing = false;
+  }
+}
+
+function renderRoomLobbyControls() {
+  const actions = document.getElementById('room-actions');
+  const status = document.getElementById('room-status');
+  const readyButton = document.getElementById('btn-room-ready');
+  const startButton = document.getElementById('btn-room-start');
+
+  if (!carromRoom) {
+    actions.classList.add('hidden');
+    return;
+  }
+
+  actions.classList.remove('hidden');
+  const players = carromRoom.players || [];
+  const readyCount = players.filter(p => p.ready).length;
+  const myId = String(tgApp?.initDataUnsafe?.user?.id || '');
+  const me = players.find(p => String(p.id) === myId);
+  const isHost = String(carromRoom.host) === myId;
+  const allReady = players.length === 4 && readyCount === 4;
+
+  status.textContent = `${players.length}/4 players · ${readyCount} ready`;
+  readyButton.disabled = !me || Boolean(me.ready);
+  readyButton.textContent = me?.ready ? 'Ready ✓' : 'Ready';
+  startButton.classList.toggle('hidden', !isHost);
+  startButton.disabled = !isHost || !allReady || carromRoom.status !== 'waiting';
+  startButton.textContent = allReady ? 'Start Match' : 'Waiting for players';
+}
+
+function startCarromRoomPolling() {
         if (carromRoomPoll) clearInterval(carromRoomPoll);
         refreshCarromRoom();
-        carromRoomPoll = setInterval(refreshCarromRoom, 3000);
+        carromRoomPoll = setInterval(refreshCarromRoom, 500);
       }
 
       document.getElementById('btn-create-room').addEventListener('click', async () => {
@@ -1731,8 +1613,8 @@
           saveProfile();
           VoiceCall.setRoomPlayers(carromRoom.players);
           renderHUD();
+          renderRoomLobbyControls();
           startCarromRoomPolling();
-          document.getElementById('modal-lobby').classList.add('hidden');
 
           showToast(
             action === 'create'
@@ -1746,6 +1628,46 @@
           button.textContent = 'Join / Create';
         }
       });
+document.getElementById('btn-room-ready').addEventListener('click', async () => {
+  if (!carromRoom) return;
+  const button = document.getElementById('btn-room-ready');
+  button.disabled = true;
+  try {
+    const result = await carromApi('ready', {
+      roomCode: carromRoom.code,
+      ready: true
+    });
+    carromRoom = result.room;
+    VoiceCall.setRoomPlayers(carromRoom.players);
+    renderRoomLobbyControls();
+    renderHUD();
+  } catch (error) {
+    showToast(error.message || 'Ready failed.');
+    button.disabled = false;
+  }
+});
+
+document.getElementById('btn-room-start').addEventListener('click', async () => {
+  if (!carromRoom) return;
+  const button = document.getElementById('btn-room-start');
+  button.disabled = true;
+  try {
+    const result = await carromApi('start', {
+      roomCode: carromRoom.code
+    });
+    carromRoom = result.room;
+    VoiceCall.setRoomPlayers(carromRoom.players);
+    renderHUD();
+    if (carromRoom.status === 'playing') {
+      document.getElementById('modal-lobby').classList.add('hidden');
+      showToast('SUN CARROM match started!');
+    }
+  } catch (error) {
+    showToast(error.message || 'Start failed.');
+    renderRoomLobbyControls();
+  }
+});
+
 document.getElementById('btn-invite-tg').addEventListener('click', () => {
         const roomCode = String(carromRoom?.code || profile.roomCode || '').toUpperCase();
 
@@ -1806,9 +1728,19 @@ document.getElementById('btn-invite-tg').addEventListener('click', () => {
         boardGroup.rotation.y += (targetBoardRotY - boardGroup.rotation.y) * Math.min(1, dt * 8);
 
         if (turnSettling) {
-          stepPhysics(dt);
-          if (!anyMoving()) {
-            resolveTurn();
+          if (!onlineFrozen) {
+            stepPhysics(dt);
+
+            if (!anyMoving()) {
+              const myId = String(tgApp?.initDataUnsafe?.user?.id || '');
+              const online = carromRoom && carromRoom.status === 'playing';
+
+              if (online && activeOnlineShooterId !== myId) {
+                onlineFrozen = true;
+              } else {
+                resolveTurn();
+              }
+            }
           }
         } else {
           computeAimPreview();
