@@ -1155,11 +1155,9 @@
           if (!b.pocketed) {
             b.mesh.position.x = b.x;
             b.mesh.position.z = b.z;
-            const spinSpeed = Math.hypot(b.vx, b.vz);
-            if (spinSpeed > 0.08) {
-              b.mesh.rotation.x += b.vz * dt * 0.2;
-              b.mesh.rotation.z -= b.vx * dt * 0.2;
-            }
+            // Carrom men and the striker must remain flat on the board.
+            // They slide and collide; do not rotate them onto their edges.
+            b.mesh.rotation.set(0, 0, 0);
             b.contactShadow.position.x = b.x;
             b.contactShadow.position.z = b.z;
           }
