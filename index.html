@@ -1486,6 +1486,28 @@ let lastAppliedBoardSeq = 0;
 
 
       
+function scheduleBotIfNeeded() {
+  const p = VoiceCall.players[turnIndex];
+  const isBot = mode === 'ai-practice' && p && p.isAI;
+  if (!isBot || matchOver) return;
+
+  setTimeout(() => {
+    if (matchOver || anyMoving() || turnSettling) return;
+    const targets = bodies.filter(b => !b.pocketed && b.type !== 'striker');
+    if (!targets.length) return;
+
+    const pick = targets[Math.floor(Math.random() * targets.length)];
+    const sx = (Math.random() - 0.5) * 3.8;
+    striker.x = sx;
+    striker.z = BASELINE_Y;
+    striker.mesh.position.set(sx, 0.078, BASELINE_Y);
+    striker.contactShadow.position.set(sx, 0.008, BASELINE_Y);
+
+    const angle = Math.atan2(pick.z - striker.z, pick.x - striker.x) + (Math.random() - 0.5) * 0.09;
+    shootStriker(angle, 0.58 + Math.random() * 0.32);
+  }, 950);
+}
+
 function shootStriker(angle, power, remote = false) {
   if (!striker || striker.pocketed || anyMoving() || turnSettling || matchOver) return;
 
