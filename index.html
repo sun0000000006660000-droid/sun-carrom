@@ -303,6 +303,18 @@
     (() => {
       'use strict';
 
+// SUN CARROM: Multiplayer state
+let carromRoom = null;
+let carromRoomPoll = null;
+let roomRefreshing = false;
+let onlineFrozen = false;
+let shotSubmitting = false;
+let activeOnlineShotSeq = 0;
+let activeOnlineShooterId = '';
+let lastAppliedShotSeq = 0;
+let lastAppliedBoardSeq = 0;
+
+
       // =========================================================================
       // 1. TELEGRAM MINI APP SAFE SHIM & PERSISTENT STATE
       // =========================================================================
@@ -1458,17 +1470,7 @@
       }
 
 
-      // SUN CARROM: Multiplayer state
-let carromRoom = null;
-let carromRoomPoll = null;
-let roomRefreshing = false;
-let onlineFrozen = false;
-let shotSubmitting = false;
-let activeOnlineShotSeq = 0;
-let activeOnlineShooterId = '';
-let lastAppliedShotSeq = 0;
-let lastAppliedBoardSeq = 0;
-
+      
 function shootStriker(angle, power, remote = false) {
   if (!striker || striker.pocketed || anyMoving() || turnSettling || matchOver) return;
 
