@@ -304,6 +304,20 @@
     (() => {
       'use strict';
 
+      function showToast(message) {
+        const toast = document.getElementById('toast-msg');
+        if (!toast) return;
+        toast.textContent = String(message);
+        toast.classList.remove('opacity-0');
+        toast.classList.add('opacity-100');
+        clearTimeout(showToast.timer);
+        showToast.timer = setTimeout(() => {
+          toast.classList.remove('opacity-100');
+          toast.classList.add('opacity-0');
+        }, 2400);
+      }
+
+
 // SUN CARROM: Multiplayer state
 let carromRoom = null;
 let carromRoomPoll = null;
