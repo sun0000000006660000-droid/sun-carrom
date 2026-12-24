@@ -1967,9 +1967,15 @@ function startCarromRoomPolling() {
 });
 
 document.getElementById('btn-room-start').addEventListener('click', async () => {
-  if (!carromRoom) return;
   const button = document.getElementById('btn-room-start');
+  const status = document.getElementById('room-status');
+  if (!carromRoom) {
+    if (status) status.textContent = 'START ERROR: No room loaded.';
+    return;
+  }
   button.disabled = true;
+  button.textContent = 'Starting...';
+  if (status) status.textContent = 'Sending start request to SUN server...';
   try {
     const result = await carromApi('start', {
       roomCode: carromRoom.code
@@ -1978,10 +1984,16 @@ document.getElementById('btn-room-start').addEventListener('click', async () => 
     VoiceCall.setRoomPlayers(carromRoom.players);
     renderHUD();
     if (carromRoom.status === 'playing') {
+      if (status) status.textContent = 'Match started! Loading game...';
       document.getElementById('modal-lobby').classList.add('hidden');
       showToast('SUN CARROM match started!');
+    } else {
+      if (status) status.textContent = 'START ERROR: Server status is ' + carromRoom.status;
+      renderRoomLobbyControls();
     }
   } catch (error) {
+    console.error('SUN CARROM start failed:', error);
+    if (status) status.textContent = 'START ERROR: ' + (error.message || error);
     showToast(error.message || 'Start failed.');
     renderRoomLobbyControls();
   }
