@@ -1835,6 +1835,8 @@ async function refreshCarromRoom() {
     }
   } catch (error) {
     console.warn('Carrom room refresh failed:', error);
+    const status = document.getElementById('room-status');
+    if (status) status.textContent = 'GUEST SYNC ERROR: ' + (error.message || error);
   } finally {
     roomRefreshing = false;
   }
@@ -1860,7 +1862,7 @@ function renderRoomLobbyControls() {
   const required = carromRoom.mode === '1v1' ? 2 : 4;
   const allReady = players.length === required && readyCount === required;
 
-  status.textContent = `${players.length}/${required} players · ${readyCount} ready · ${isHost ? 'HOST' : 'GUEST'} · ID ${myId ? 'OK' : 'MISSING'}`;
+  status.textContent = `${players.length}/${required} players · ${readyCount} ready · ${isHost ? 'HOST' : 'GUEST'} · ID ${myId ? 'OK' : 'MISSING'} · SERVER ${carromRoom.status}`;
   readyButton.disabled = !me || Boolean(me.ready);
   readyButton.textContent = me?.ready ? 'Ready ✓' : 'Ready';
   startButton.classList.toggle('hidden', !isHost);
