@@ -386,10 +386,10 @@ let onlineInitialized = false;
       function loadProfile() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return structuredClone(defaultProfile);
-          return { ...structuredClone(defaultProfile), ...JSON.parse(raw) };
+          if (!raw) return JSON.parse(JSON.stringify(defaultProfile));
+          return { ...JSON.parse(JSON.stringify(defaultProfile)), ...JSON.parse(raw) };
         } catch (_) {
-          return structuredClone(defaultProfile);
+          return JSON.parse(JSON.stringify(defaultProfile));
         }
       }
 
