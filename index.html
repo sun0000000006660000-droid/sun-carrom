@@ -755,7 +755,22 @@ let lastAppliedBoardSeq = 0;
       }
 
       window.addEventListener('error', event => {
-        showRenderError(event.message || 'JavaScript or graphics initialization failed');
+        const details = [
+          'Message: ' + (event.message || 'Unknown script error'),
+          'File: ' + (event.filename || 'Hidden by WebView'),
+          'Line: ' + (event.lineno || '?'),
+          'Column: ' + (event.colno || '?'),
+          'Stack: ' + (event.error?.stack || 'Not available')
+        ].join('\\n');
+        showRenderError(details);
+      });
+
+      window.addEventListener('unhandledrejection', event => {
+        const reason = event.reason;
+        showRenderError(
+          'PROMISE ERROR\\n' +
+          (reason?.stack || reason?.message || String(reason))
+        );
       });
 
       canvas.addEventListener('webglcontextlost', event => {
