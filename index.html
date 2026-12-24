@@ -1860,6 +1860,23 @@ function startCarromRoomPolling() {
         carromRoomPoll = setInterval(refreshCarromRoom, 500);
       }
 
+      function selectCarromMode(nextMode) {
+        mode = nextMode;
+        profile.mode = nextMode;
+        saveProfile();
+        document.querySelectorAll('.mode-btn').forEach((button) => {
+          const selected = button.dataset.mode === nextMode;
+          button.classList.toggle('border-amber-400/50', selected);
+          button.classList.toggle('bg-amber-500/20', selected);
+          button.classList.toggle('border-white/15', !selected);
+          button.classList.toggle('bg-white/5', !selected);
+        });
+      }
+
+      document.querySelectorAll('.mode-btn').forEach((button) => {
+        button.addEventListener('click', () => selectCarromMode(button.dataset.mode));
+      });
+
       document.getElementById('btn-create-room').addEventListener('click', async () => {
         if (mode !== '4p-teams' && mode !== '2p-duel') {
           showToast('Choose 1v1 Duel or 2v2 Teams for online play.');
@@ -1905,7 +1922,16 @@ function startCarromRoomPolling() {
           button.textContent = 'Join / Create';
         }
       });
-document.getElementById('btn-room-ready').addEventListener('click', async () => {
+// Automatically join a shared SUN Carrom 1v1 room.
+      const sharedRoomCode = (new URLSearchParams(window.location.search).get('room') || '').trim().toUpperCase();
+      if (/^[A-F0-9]{10}$/.test(sharedRoomCode)) {
+        selectCarromMode('2p-duel');
+        document.getElementById('input-room').value = sharedRoomCode;
+        document.getElementById('modal-lobby').classList.remove('hidden');
+        document.getElementById('btn-create-room').click();
+      }
+
+      document.getElementById('btn-room-ready').addEventListener('click', async () => {
   if (!carromRoom) return;
   const button = document.getElementById('btn-room-ready');
   button.disabled = true;
