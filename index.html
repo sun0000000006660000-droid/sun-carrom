@@ -1888,7 +1888,11 @@ document.getElementById('btn-invite-tg').addEventListener('click', () => {
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', () => requestAnimationFrame(resize));
       }
-      new ResizeObserver(() => resize()).observe(wrap);
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => resize()).observe(wrap);
+      } else {
+        window.addEventListener('resize', resize);
+      }
 
       // =========================================================================
       // 9. MAIN 60 FPS LOOP
