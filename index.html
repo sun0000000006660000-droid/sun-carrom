@@ -1261,6 +1261,45 @@
         return null;
       }
 
+
+      // SUN CARROM: Touch-drag striker along baseline
+      let strikerPointerId = null;
+
+      canvas.addEventListener('pointerdown', (event) => {
+        if (!striker || striker.pocketed || anyMoving() || turnSettling || matchOver) return;
+        const point = getBoardPoint(event.clientX, event.clientY);
+        if (!point) return;
+
+        const distance = Math.hypot(point.x - striker.x, point.z - striker.z);
+        if (distance <= striker.r + 0.55) {
+          strikerPointerId = event.pointerId;
+          dragMode = 'striker';
+          canvas.setPointerCapture(event.pointerId);
+          event.preventDefault();
+        }
+      });
+
+      canvas.addEventListener('pointermove', (event) => {
+        if (strikerPointerId !== event.pointerId || dragMode !== 'striker') return;
+        const point = getBoardPoint(event.clientX, event.clientY);
+        if (!point) return;
+
+        const limit = BOARD_HALF - STRIKER_RADIUS - 0.45;
+        const x = Math.max(-limit, Math.min(limit, point.x));
+        moveStrikerTo(x / limit);
+        baselineSlider.value = String(x / limit);
+        event.preventDefault();
+      });
+
+      function finishStrikerDrag(event) {
+        if (strikerPointerId !== event.pointerId) return;
+        strikerPointerId = null;
+        dragMode = null;
+      }
+
+      canvas.addEventListener('pointerup', finishStrikerDrag);
+      canvas.addEventListener('pointercancel', finishStrikerDrag);
+
       function computeAimPreview() {
         if (!striker || striker.pocketed || anyMoving() || turnSettling || matchOver) {
           aimLine.visible = false;
@@ -1768,6 +1807,42 @@ document.getElementById('btn-invite-tg').addEventListener('click', () => {
       };
       document.getElementById('btn-rematch').addEventListener('click', doRematch);
       document.getElementById('btn-win-rematch').addEventListener('click', doRematch);
+
+
+      // SUN CARROM: Player controls
+      const baselineSlider = document.getElementById('slider-pos');
+
+      function moveStrikerTo(value) {
+        if (!striker || striker.pocketed || anyMoving() || turnSettling || matchOver) return;
+        const limit = BOARD_HALF - STRIKER_RADIUS - 0.45;
+        striker.x = Math.max(-limit, Math.min(limit, Number(value) * limit));
+        striker.z = BASELINE_Y;
+        striker.vx = 0;
+        striker.vz = 0;
+        striker.mesh.position.set(striker.x, 0.078, striker.z);
+        striker.contactShadow.position.set(striker.x, 0.008, striker.z);
+        computeAimPreview();
+      }
+
+      baselineSlider.addEventListener('input', () => {
+        moveStrikerTo(baselineSlider.value);
+      });
+
+      document.getElementById('btn-aim-left').addEventListener('click', () => {
+        aimAngle -= 0.06;
+        computeAimPreview();
+      });
+
+      document.getElementById('btn-aim-right').addEventListener('click', () => {
+        aimAngle += 0.06;
+        computeAimPreview();
+      });
+
+      document.getElementById('btn-shoot-assist').addEventListener('click', () => {
+        if (!striker || striker.pocketed || anyMoving() || turnSettling || matchOver) return;
+        const power = Math.max(0.35, aimPower || 0.65);
+        shootStriker(aimAngle, power);
+      });
 
       function resize() {
         const w = wrap.clientWidth;
