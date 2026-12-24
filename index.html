@@ -1860,7 +1860,7 @@ function renderRoomLobbyControls() {
   const required = carromRoom.mode === '1v1' ? 2 : 4;
   const allReady = players.length === required && readyCount === required;
 
-  status.textContent = `${players.length}/${required} players · ${readyCount} ready`;
+  status.textContent = `${players.length}/${required} players · ${readyCount} ready · ${isHost ? 'HOST' : 'GUEST'} · ID ${myId ? 'OK' : 'MISSING'}`;
   readyButton.disabled = !me || Boolean(me.ready);
   readyButton.textContent = me?.ready ? 'Ready ✓' : 'Ready';
   startButton.classList.toggle('hidden', !isHost);
