@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>SUN CARROM – Primordial Sun 3D</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script crossorigin="anonymous" src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
@@ -750,7 +750,7 @@ let lastAppliedBoardSeq = 0;
       document.body.appendChild(renderDiagnostic);
 
       function showRenderError(message) {
-        renderDiagnostic.textContent = 'CARROM GRAPHICS ERROR\\n' + message;
+        renderDiagnostic.textContent = 'CARROM GRAPHICS ERROR\n' + message;
         renderDiagnostic.style.display = 'block';
       }
 
@@ -761,14 +761,14 @@ let lastAppliedBoardSeq = 0;
           'Line: ' + (event.lineno || '?'),
           'Column: ' + (event.colno || '?'),
           'Stack: ' + (event.error?.stack || 'Not available')
-        ].join('\\n');
+        ].join('\n');
         showRenderError(details);
       });
 
       window.addEventListener('unhandledrejection', event => {
         const reason = event.reason;
         showRenderError(
-          'PROMISE ERROR\\n' +
+          'PROMISE ERROR\n' +
           (reason?.stack || reason?.message || String(reason))
         );
       });
