@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>SUN CARROM – Primordial Sun 3D</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
@@ -324,6 +325,30 @@ let lastAppliedBoardSeq = 0;
           tgApp.ready();
           tgApp.expand();
         } catch (_) {}
+      }
+
+
+      const CARROM_API = 'https://sun-anonymous-chat.sun0000000006660000.workers.dev/carrom';
+
+      async function carromApi(action, extra = {}) {
+        if (!tgApp || !tgApp.initData) {
+          throw new Error('Open SUN CARROM inside Telegram first.');
+        }
+
+        const response = await fetch(`${CARROM_API}/${action}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            initData: tgApp.initData,
+            ...extra
+          })
+        });
+
+        const result = await response.json();
+        if (!response.ok || !result.ok) {
+          throw new Error(result.error || 'Carrom server error');
+        }
+        return result;
       }
 
       const STORAGE_KEY = 'sun_carrom_state_v1';
@@ -1472,8 +1497,12 @@ let lastAppliedBoardSeq = 0;
         }
 
         if (!scoredOwn) {
-          const step = mode === '2p-duel' ? 2 : 1;
-          turnIndex = (turnIndex + step) % 4;
+          if (carromRoom && carromRoom.mode === '1v1') {
+            turnIndex = (turnIndex + 1) % 2;
+          } else {
+            const step = mode === '2p-duel' ? 2 : 1;
+            turnIndex = (turnIndex + step) % 4;
+          }
         }
 
         renderHUD();
@@ -1606,6 +1635,100 @@ function startLocalShot(angle, power) {
         document.getElementById('mode-subtitle').textContent = modeLabels[mode] || mode;
       }
 
+
+function applyOnlineBoard(snapshot, seq = 0) {
+  if (!snapshot || !Array.isArray(snapshot.bodies) || snapshot.bodies.length !== bodies.length) {
+    console.error('Invalid online board snapshot');
+    return false;
+  }
+
+  for (let i = 0; i < bodies.length; i++) {
+    const state = snapshot.bodies[i];
+    if (!state || state.type !== bodies[i].type ||
+        ![state.x, state.z, state.vx, state.vz].every(Number.isFinite)) {
+      console.error('Invalid online board body at index', i);
+      return false;
+    }
+  }
+
+  for (let i = 0; i < bodies.length; i++) {
+    const b = bodies[i];
+    const state = snapshot.bodies[i];
+
+    if (!state || state.type !== b.type) {
+      console.error('Online board body mismatch at index', i);
+      return false;
+    }
+
+    if (![state.x, state.z, state.vx, state.vz].every(Number.isFinite)) {
+      console.error('Invalid online body coordinates at index', i);
+      return false;
+    }
+
+    b.x = state.x;
+    b.z = state.z;
+    b.vx = state.vx;
+    b.vz = state.vz;
+    b.pocketed = Boolean(state.pocketed);
+
+    b.mesh.position.set(b.x, b.type === 'striker' ? 0.078 : 0.058, b.z);
+    b.contactShadow.position.set(b.x, 0.008, b.z);
+    b.mesh.visible = !b.pocketed;
+    b.contactShadow.visible = !b.pocketed;
+  }
+
+  if (Array.isArray(snapshot.players)) {
+    for (const remotePlayer of snapshot.players) {
+      if (!remotePlayer || remotePlayer.id == null) continue;
+      const player = VoiceCall.players.find(
+        p => String(p.id) === String(remotePlayer.id)
+      );
+      if (player && Number.isInteger(remotePlayer.coins)) {
+        player.coins = remotePlayer.coins;
+      }
+    }
+  }
+
+  if (Number.isInteger(snapshot.turnIndex)) {
+    turnIndex = snapshot.turnIndex;
+  }
+
+  if (['center', 'pending', 'covered'].includes(snapshot.queenState)) {
+    queenState = snapshot.queenState;
+  }
+
+  queenPocketedByTeam = snapshot.queenPocketedByTeam ?? null;
+  matchOver = Boolean(snapshot.matchOver);
+  strikerPocketedThisTurn = false;
+  pocketedThisTurn = [];
+
+  // Authoritative board received: release the completed online shot.
+  turnSettling = false;
+  onlineFrozen = false;
+  activeOnlineShotSeq = 0;
+  activeOnlineShooterId = '';
+
+  if (Number.isInteger(seq)) {
+    lastAppliedBoardSeq = Math.max(lastAppliedBoardSeq, seq);
+  }
+
+  renderHUD();
+
+  if (matchOver) {
+    const team1Coins = VoiceCall.players
+      .filter(p => p.team === 1).reduce((sum, p) => sum + p.coins, 0);
+    const team2Coins = VoiceCall.players
+      .filter(p => p.team === 2).reduce((sum, p) => sum + p.coins, 0);
+    const winnerTeam = team1Coins >= team2Coins ? 1 : 2;
+    document.getElementById('win-title').textContent = `Team ${winnerTeam} Wins!`;
+    document.getElementById('win-subtitle').textContent =
+      `Score ${team1Coins} - ${team2Coins}`;
+    document.getElementById('modal-win').classList.remove('hidden');
+  }
+
+  return true;
+}
+
 async function publishOnlineSnapshot() {
   if (!carromRoom || !activeOnlineShotSeq) return;
 
@@ -1665,7 +1788,8 @@ async function refreshCarromRoom() {
 
       if (
         carromRoom.board &&
-        carromRoom.resolvedShotSeq > lastAppliedBoardSeq
+        carromRoom.resolvedShotSeq > lastAppliedBoardSeq &&
+        (!turnSettling || onlineFrozen)
       ) {
         applyOnlineBoard(
           carromRoom.board,
@@ -1719,9 +1843,10 @@ function renderRoomLobbyControls() {
   const myId = String(tgApp?.initDataUnsafe?.user?.id || '');
   const me = players.find(p => String(p.id) === myId);
   const isHost = String(carromRoom.host) === myId;
-  const allReady = players.length === 4 && readyCount === 4;
+  const required = carromRoom.mode === '1v1' ? 2 : 4;
+  const allReady = players.length === required && readyCount === required;
 
-  status.textContent = `${players.length}/4 players · ${readyCount} ready`;
+  status.textContent = `${players.length}/${required} players · ${readyCount} ready`;
   readyButton.disabled = !me || Boolean(me.ready);
   readyButton.textContent = me?.ready ? 'Ready ✓' : 'Ready';
   startButton.classList.toggle('hidden', !isHost);
@@ -1736,8 +1861,8 @@ function startCarromRoomPolling() {
       }
 
       document.getElementById('btn-create-room').addEventListener('click', async () => {
-        if (mode !== '4p-teams') {
-          showToast('Online rooms currently support 4P Teams (2v2).');
+        if (mode !== '4p-teams' && mode !== '2p-duel') {
+          showToast('Choose 1v1 Duel or 2v2 Teams for online play.');
           return;
         }
 
@@ -1756,7 +1881,7 @@ function startCarromRoomPolling() {
           const action = code ? 'join' : 'create';
           const result = await carromApi(action, {
             ...(code ? { roomCode: code } : {}),
-            mode: '2v2'
+            mode: mode === '2p-duel' ? '1v1' : '2v2'
           });
 
           carromRoom = result.room;
@@ -1832,7 +1957,8 @@ document.getElementById('btn-invite-tg').addEventListener('click', () => {
         inviteUrl.searchParams.set('room', roomCode);
 
         const link = inviteUrl.toString();
-        const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent('Join my SUN CARROM 2v2 room!')}`;
+        const roomLabel = carromRoom?.mode === '1v1' ? '1v1 Duel' : '2v2 Teams';
+        const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent('Join my SUN CARROM ' + roomLabel + ' room!')}`;
 
         const ta = document.createElement('textarea');
         ta.value = link;
