@@ -131,7 +131,7 @@
         <div class="flex items-center justify-between gap-2 px-1.5 py-1 rounded-xl bg-slate-950/60 border border-white/10">
           <div class="flex items-center gap-2 min-w-0">
             <span id="call-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-            <span class="text-[10px] font-semibold text-emerald-300 uppercase tracking-wider shrink-0">Group Voice</span>
+            <span class="text-[10px] font-semibold text-emerald-300 uppercase tracking-wider shrink-0">1v1 Voice</span>
             <div id="waveform" class="flex items-end gap-[2px] h-3.5 overflow-hidden"></div>
           </div>
 
@@ -640,140 +640,396 @@ let onlineInitialized = false;
       // =========================================================================
       // 3. GROUP AUDIO CALL BAR & OPTIONAL MIC TEST
       // =========================================================================
-      const VoiceCall = (() => {
-        const players = [
+
+const VoiceCall = (() => {
+  const players = [
           { id: 0, name: 'Rohit', team: 1, color: 'white', isAI: false, avatar: '🧑🏽', coins: 0, speaking: true },
           { id: 1, name: 'Priya', team: 2, color: 'black', isAI: true, avatar: '👩🏽', coins: 0, speaking: false },
           { id: 2, name: 'Alex', team: 1, color: 'white', isAI: true, avatar: '🧔🏻', coins: 0, speaking: false },
           { id: 3, name: 'Vikram', team: 2, color: 'black', isAI: true, avatar: '👨🏾', coins: 0, speaking: false }
         ];
 
-        let micOn = true;
-        let deafened = false;
-        let micStream = null;
-        let analyser = null;
-        let micData = null;
+  let micOn = true;
+  let deafened = false;
+  let micStream = null;
+  let pc = null;
+  let remoteAudio = null;
+  let pollTimer = null;
+  let signalSeq = 0;
+  let remoteId = null;
+  let connected = false;
+  let polling = false;
+  let signalingReady = false;
+  let outgoingCandidates = [];
+  let incomingCandidates = [];
 
-        const waveEl = document.getElementById('waveform');
-        const bars = [];
-        for (let i = 0; i < 18; i++) {
-          const b = document.createElement('div');
-          b.className = 'wave-bar';
-          b.style.height = '4px';
-          waveEl.appendChild(b);
-          bars.push(b);
+  const waveEl = document.getElementById('waveform');
+  const bars = [];
+
+  for (let i = 0; i < 18; i++) {
+    const b = document.createElement('div');
+    b.className = 'wave-bar';
+    b.style.height = '3px';
+    waveEl.appendChild(b);
+    bars.push(b);
+  }
+
+  function status(message, active = false) {
+    const dot = document.getElementById('call-dot');
+    const label = dot?.nextElementSibling;
+    if (label) label.textContent = message;
+    if (dot) dot.className = 'w-2 h-2 rounded-full shrink-0 ' +
+      (active ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400');
+  }
+
+  function setRoomPlayers(roomPlayers) {
+    const members = Array.isArray(roomPlayers) ? roomPlayers : [];
+    const avatars = ['🧑', '👩', '🧔', '👨'];
+
+    for (let seat = 0; seat < 4; seat++) {
+      const member = members.find(p => Number(p.seat) === seat);
+      const team = seat % 2 === 0 ? 1 : 2;
+      const coins = players[seat] ? players[seat].coins : 0;
+
+      players[seat] = member ? {
+        id: member.id,
+        name: String(member.name || `Player ${seat + 1}`).slice(0, 24),
+        team: Number(member.team) || team,
+        color: team === 1 ? 'white' : 'black',
+        isAI: false,
+        avatar: avatars[seat],
+        coins,
+        speaking: false,
+        ready: Boolean(member.ready),
+        empty: false
+      } : {
+        id: `empty-${seat}`,
+        name: 'Waiting for player',
+        team,
+        color: team === 1 ? 'white' : 'black',
+        isAI: false,
+        avatar: '＋',
+        coins,
+        speaking: false,
+        ready: false,
+        empty: true
+      };
+    }
+  }
+
+  async function sendSignal(signal) {
+    if (!carromRoom || remoteId === null) {
+      throw new Error('Opponent not found');
+    }
+    return carromApi('voice-send', {
+      roomCode: carromRoom.code,
+      targetId: remoteId,
+      signal
+    });
+  }
+
+  async function flushOutgoing() {
+    if (!signalingReady) return;
+    const queued = outgoingCandidates.splice(0);
+    for (const candidate of queued) {
+      await sendSignal({type: 'candidate', candidate});
+    }
+  }
+
+  async function flushIncoming() {
+    if (!pc?.remoteDescription) return;
+    const queued = incomingCandidates.splice(0);
+    for (const candidate of queued) {
+      try {
+        await pc.addIceCandidate(candidate);
+      } catch (e) {
+        console.warn('ICE candidate:', e);
+      }
+    }
+  }
+
+  async function handleSignal(item) {
+    const signal = item.signal;
+    if (!pc || !signal) return;
+
+    if (signal.type === 'offer') {
+      if (pc.signalingState !== 'stable') return;
+      await pc.setRemoteDescription(signal.description);
+      await flushIncoming();
+
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      await sendSignal({
+        type: 'answer',
+        description: {
+          type: pc.localDescription.type,
+          sdp: pc.localDescription.sdp
         }
+      });
 
-        function updateWaveform(turnIdx) {
-          let level = 0;
-          if (analyser && micData && micOn && !deafened) {
-            analyser.getByteFrequencyData(micData);
-            let sum = 0;
-            for (let i = 0; i < micData.length; i++) sum += micData[i];
-            level = sum / (micData.length * 255);
-          }
+      signalingReady = true;
+      await flushOutgoing();
 
-          bars.forEach((b, idx) => {
-            if (deafened) {
-              b.style.height = '2px';
-              return;
-            }
-            const sim = Math.abs(Math.sin(performance.now() * 0.008 + idx * 0.7 + turnIdx)) * (micOn ? 0.75 : 0.2);
-            const h = Math.max(3, Math.min(14, Math.round((sim * 0.65 + level * 0.9) * 14)));
-            b.style.height = h + 'px';
-          });
+    } else if (signal.type === 'answer') {
+      if (pc.signalingState !== 'have-local-offer') return;
+      await pc.setRemoteDescription(signal.description);
+      await flushIncoming();
+
+    } else if (signal.type === 'candidate' && signal.candidate) {
+      if (pc.remoteDescription) {
+        await pc.addIceCandidate(signal.candidate);
+      } else {
+        incomingCandidates.push(signal.candidate);
+      }
+    }
+  }
+
+  async function pollSignals() {
+    if (!pc || !carromRoom || polling) return;
+    polling = true;
+
+    try {
+      const result = await carromApi('voice-poll', {
+        roomCode: carromRoom.code,
+        since: signalSeq
+      });
+
+      for (const item of result.messages || []) {
+        await handleSignal(item);
+      }
+
+      signalSeq = Math.max(
+        signalSeq,
+        Number(result.latestSeq) || 0
+      );
+    } catch (e) {
+      console.warn('Voice polling failed:', e);
+    } finally {
+      polling = false;
+    }
+  }
+
+  async function connect() {
+    if (connected) return;
+
+    if (!carromRoom || carromRoom.mode !== '1v1' ||
+        carromRoom.status !== 'playing') {
+      showToast('Voice requires an active 1v1 match.');
+      return;
+    }
+
+    const myId = String(tgApp?.initDataUnsafe?.user?.id || '');
+    const opponent = (carromRoom.players || []).find(
+      p => String(p.id) !== myId
+    );
+
+    if (!opponent) {
+      showToast('Waiting for your opponent.');
+      return;
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia ||
+        !window.RTCPeerConnection) {
+      showToast('WebRTC audio is unavailable in this browser.');
+      return;
+    }
+
+    try {
+      status('Requesting microphone');
+
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        },
+        video: false
+      });
+
+      remoteId = opponent.id;
+      signalSeq = 0;
+      outgoingCandidates = [];
+      incomingCandidates = [];
+      signalingReady = false;
+
+      pc = new RTCPeerConnection({
+        iceServers: [
+          {urls: 'stun:stun.l.google.com:19302'}
+        ]
+      });
+
+      micStream.getAudioTracks().forEach(track => {
+        track.enabled = micOn;
+        pc.addTrack(track, micStream);
+      });
+
+      remoteAudio = document.createElement('audio');
+      remoteAudio.autoplay = true;
+      remoteAudio.playsInline = true;
+      remoteAudio.muted = deafened;
+      document.body.appendChild(remoteAudio);
+
+      pc.ontrack = event => {
+        remoteAudio.srcObject = event.streams[0];
+        remoteAudio.play().catch(() => {
+          showToast('Tap Audio to enable playback.');
+        });
+      };
+
+      pc.onicecandidate = event => {
+        if (!event.candidate) return;
+        const candidate = event.candidate.toJSON();
+
+        if (signalingReady) {
+          sendSignal({type: 'candidate', candidate})
+            .catch(e => console.warn('ICE send failed:', e));
+        } else {
+          outgoingCandidates.push(candidate);
         }
+      };
 
-        async function toggleMicTest() {
-          const btn = document.getElementById('btn-test-mic');
-          if (micStream) {
-            micStream.getTracks().forEach(t => t.stop());
-            micStream = null;
-            analyser = null;
-            btn.textContent = 'Test Mic';
-            showToast('Mic test stopped');
-            return;
-          }
-          try {
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-              showToast('Mic API unavailable in this browser');
-              return;
-            }
-            micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            const c = new AudioCtx();
-            const src = c.createMediaStreamSource(micStream);
-            analyser = c.createAnalyser();
-            analyser.fftSize = 64;
-            micData = new Uint8Array(analyser.frequencyBinCount);
-            src.connect(analyser);
-            btn.textContent = 'Stop Mic';
-            showToast('Live mic level active');
-          } catch (_) {
-            showToast('Mic permission denied (simulated voice active)');
-          }
+      pc.onconnectionstatechange = () => {
+        if (!pc) return;
+        const state = pc.connectionState;
+        status(
+          state === 'connected' ? 'Voice Connected' : 'Voice ' + state,
+          state === 'connected'
+        );
+        if (state === 'connected') {
+          showToast('Voice call connected!');
         }
+      };
 
-        function setRoomPlayers(roomPlayers) {
-          const members = Array.isArray(roomPlayers) ? roomPlayers : [];
-          const avatars = ['🧑', '👩', '🧔', '👨'];
+      connected = true;
+      pollTimer = setInterval(pollSignals, 700);
 
-          for (let seat = 0; seat < 4; seat++) {
-            const member = members.find(p => Number(p.seat) === seat);
-            const team = seat % 2 === 0 ? 1 : 2;
-            const coins = players[seat] ? players[seat].coins : 0;
+      const isHost = String(carromRoom.host) === myId;
 
-            players[seat] = member ? {
-              id: member.id,
-              name: String(member.name || `Player ${seat + 1}`).slice(0, 24),
-              team: Number(member.team) || team,
-              color: team === 1 ? 'white' : 'black',
-              isAI: false,
-              avatar: avatars[seat],
-              coins,
-              speaking: false,
-              ready: Boolean(member.ready),
-              empty: false
-            } : {
-              id: `empty-${seat}`,
-              name: 'Waiting for player',
-              team,
-              color: team === 1 ? 'white' : 'black',
-              isAI: false,
-              avatar: '＋',
-              coins,
-              speaking: false,
-              ready: false,
-              empty: true
-            };
+      if (isHost) {
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+
+        await sendSignal({
+          type: 'offer',
+          description: {
+            type: pc.localDescription.type,
+            sdp: pc.localDescription.sdp
           }
-        }
+        });
 
-        return {
-          players,
-          setRoomPlayers,
-          getMicOn: () => micOn,
-          getDeafened: () => deafened,
-          toggleMic() {
-            micOn = !micOn;
-            const btn = document.getElementById('btn-mic');
-            btn.textContent = micOn ? '🎤 Mic On' : '🔇 Muted';
-            btn.className = micOn
-              ? 'px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
-              : 'px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-rose-500/20 text-rose-200 border border-rose-400/40';
-          },
-          toggleDeafen() {
-            deafened = !deafened;
-            const btn = document.getElementById('btn-deafen');
-            btn.textContent = deafened ? '🔕 Deafened' : '🎧 Audio';
-          },
-          toggleMicTest,
-          updateWaveform
-        };
-      })();
+        signalingReady = true;
+        await flushOutgoing();
+      }
 
-      // =========================================================================
-      // 4. THREE.JS 3D CARROM BOARD, BEVELED PIECES & LIGHTING
+      await pollSignals();
+
+      document.getElementById('btn-test-mic').textContent = 'Disconnect';
+      status('Connecting voice');
+      showToast('Microphone enabled. Connecting...');
+    } catch (e) {
+      console.error('Voice connection failed:', e);
+      await stop();
+      showToast('Voice failed: ' + (e.message || e));
+    }
+  }
+
+  async function stop() {
+    connected = false;
+    signalingReady = false;
+
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = null;
+
+    if (pc) {
+      pc.ontrack = null;
+      pc.onicecandidate = null;
+      pc.close();
+    }
+    pc = null;
+
+    if (micStream) {
+      micStream.getTracks().forEach(track => track.stop());
+    }
+    micStream = null;
+
+    if (remoteAudio) remoteAudio.remove();
+    remoteAudio = null;
+
+    remoteId = null;
+    outgoingCandidates = [];
+    incomingCandidates = [];
+
+    status('Voice disconnected');
+    document.getElementById('btn-test-mic').textContent = 'Connect Voice';
+  }
+
+  function toggleMic() {
+    micOn = !micOn;
+
+    if (micStream) {
+      micStream.getAudioTracks().forEach(t => {
+        t.enabled = micOn;
+      });
+    }
+
+    const btn = document.getElementById('btn-mic');
+    btn.textContent = micOn ? '🎤 Mic On' : '🔇 Muted';
+    btn.className = micOn
+      ? 'px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+      : 'px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-rose-500/20 text-rose-200 border border-rose-400/40';
+  }
+
+  function toggleDeafen() {
+    deafened = !deafened;
+    if (remoteAudio) remoteAudio.muted = deafened;
+
+    const btn = document.getElementById('btn-deafen');
+    btn.textContent = deafened ? '🔕 Deafened' : '🎧 Audio';
+  }
+
+  function updateWaveform() {
+    bars.forEach((b, i) => {
+      const h = connected && micOn
+        ? 4 + Math.abs(Math.sin(performance.now() * .008 + i)) * 10
+        : 3;
+      b.style.height = h + 'px';
+    });
+  }
+
+  return {
+    players,
+    setRoomPlayers,
+    connect,
+    stop,
+    toggleMic,
+    toggleDeafen,
+    getMicOn: () => micOn,
+    getDeafened: () => deafened,
+    isConnected: () => connected,
+    updateWaveform
+  };
+})();
+
+
+// =========================================================================
+
+document.getElementById('btn-mic').addEventListener('click', () => {
+  VoiceCall.toggleMic();
+});
+
+document.getElementById('btn-deafen').addEventListener('click', () => {
+  VoiceCall.toggleDeafen();
+});
+
+document.getElementById('btn-test-mic').addEventListener('click', () => {
+  if (document.getElementById('btn-test-mic').textContent === 'Disconnect') {
+    VoiceCall.stop();
+  } else {
+    VoiceCall.connect();
+  }
+});
+
+// 4. THREE.JS 3D CARROM BOARD, BEVELED PIECES & LIGHTING
       // =========================================================================
       const BOARD_HALF = 4.2;
       const RAIL_THICK = 0.55;
@@ -1529,7 +1785,7 @@ let onlineInitialized = false;
       }
 
 
-      
+
 function scheduleBotIfNeeded() {
   const p = VoiceCall.players[turnIndex];
   const isBot = mode === 'ai-practice' && p && p.isAI;
@@ -1791,6 +2047,11 @@ async function refreshCarromRoom() {
 
     carromRoom = result.room;
     VoiceCall.setRoomPlayers(carromRoom.players);
+
+    if (carromRoom.status !== 'playing' && VoiceCall.isConnected()) {
+      VoiceCall.stop();
+    }
+
     renderHUD();
     renderRoomLobbyControls();
 
